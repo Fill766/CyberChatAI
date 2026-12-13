@@ -1,0 +1,2224 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CyberChat Live-Voice v7.5</title>
+    <style>
+:root {
+    --bg-gradient: radial-gradient(circle at top, #16162a, #0b0b14);
+    --panel-bg: rgba(22, 22, 38, 0.7);
+    --header-bg: linear-gradient(135deg, #4f46e5, #7c3aed);
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+    --ai-msg-bg: #1e1e30;
+    --ai-msg-border: #2e2f4a;
+    --input-bg: #111122;
+    --input-field: #1a1a2e;
+}
+[data-theme="light"] {
+    --bg-gradient: linear-gradient(135deg, #f8fafc, #e2e8f0);
+    --panel-bg: rgba(255, 255, 255, 0.8);
+    --header-bg: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --ai-msg-bg: #ffffff;
+    --ai-msg-border: #e2e8f0;
+    --input-bg: #f1f5f9;
+    --input-field: #ffffff;
+}
+* { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+body { background: var(--bg-gradient); color: var(--text-main); margin: 0; padding: 0; display: flex; justify-content: center; height: 100vh; }
+.chat-wrapper { width: 100%; max-width: 600px; display: flex; flex-direction: column; height: 100vh; background: var(--panel-bg); backdrop-filter: blur(16px); position: relative; overflow: hidden; }
+header { background: var(--header-bg); padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15); z-index: 10; color: white; }
+.logo { font-weight: 700; font-size: 1.2rem; letter-spacing: 0.5px; }
+.settings-toggle { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: white; }
+.settings-overlay { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.5); z-index: 50; justify-content: center; align-items: center; padding: 20px; }
+.settings-box { background: var(--ai-msg-bg); border: 1px solid var(--ai-msg-border); border-radius: 24px; padding: 24px; width: 100%; max-width: 380px; overflow-y: auto; max-height: 90vh; }
+.setting-item { margin-bottom: 18px; }
+.setting-item label { display: block; margin-bottom: 6px; font-size: 0.85rem; color: var(--text-muted); }
+.toggle-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.toggle-item label { margin-bottom: 0; }
+#reasoning-toggle, #history-toggle { width: 20px; height: 20px; cursor: pointer; }
+select { width: 100%; padding: 12px; background: var(--input-field); border: 1px solid var(--ai-msg-border); color: var(--text-main); border-radius: 12px; }
+
+/* Install-Button Style */
+.install-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; transition: transform 0.1s; }
+.install-btn:active { transform: scale(0.98); }
+
+.action-btn, .danger-btn, .close-btn { padding: 12px; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; }
+.action-btn { background: #3b82f6; color: white; flex: 1; }
+.danger-btn { background: #ef4444; color: white; flex: 1; }
+.close-btn { width: 100%; background: var(--ai-msg-border); color: var(--text-main); margin-top: 10px; }
+#chat-container { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+.message { max-width: 85%; padding: 12px 16px; border-radius: 20px; line-height: 1.5; font-size: 0.95rem; position: relative; }
+.msg-text ul, .msg-text ol { padding-left: 20px; margin: 4px 0; }
+.user-message { background: linear-gradient(135deg, #4f46e5, #6366f1); color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+.ai-message { background: var(--ai-msg-bg); border: 1px solid var(--ai-msg-border); color: var(--text-main); align-self: flex-start; border-bottom-left-radius: 4px; }
+.chat-image { max-width: 100%; max-height: 200px; border-radius: 12px; margin-top: 8px; display: block; }
+.msg-meta { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; border-top: 1px solid rgba(128, 128, 128, 0.1); padding-top: 4px; }
+.copy-btn, .speak-btn, .edit-btn, .delete-btn { background: none; border: none; color: var(--text-muted); font-size: 0.75rem; cursor: pointer; padding: 2px 4px; }
+.copy-btn:hover, .speak-btn:hover, .edit-btn:hover, .delete-btn:hover { color: #4f46e5; }
+.delete-btn:hover { color: #ef4444 !important; }
+.typing-loader { display: flex; gap: 4px; padding: 6px 0; }
+.typing-loader span { width: 8px; height: 8px; background: var(--text-muted); border-radius: 50%; animation: blink 1.4s infinite both; }
+.typing-loader span:nth-child(2) { animation-delay: .2s; }
+.typing-loader span:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0% { opacity: .2; } 20% { opacity: 1; } 100% { opacity: .2; } }
+#preview-container { padding: 5px 20px; display: flex; background: var(--input-bg); }
+.img-preview { width: 50px; height: 50px; border-radius: 8px; object-fit: cover; border: 2px solid #4f46e5; }
+#input-container { padding: 12px 20px; background-color: var(--input-bg); display: flex; align-items: flex-end; gap: 12px; border-top: 1px solid var(--ai-msg-border); padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+textarea { flex: 1; padding: 12px 16px; border-radius: 20px; border: 1px solid var(--ai-msg-border); background-color: var(--input-field); color: var(--text-main); font-size: 1rem; resize: none; max-height: 120px; min-height: 44px; line-height: 1.3; }
+textarea:focus { outline: none; border-color: #4f46e5; }
+.icon-btn { background-color: var(--ai-msg-bg); color: var(--text-muted); border: 1px solid var(--ai-msg-border); border-radius: 50%; width: 44px; height: 44px; font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; margin-bottom: 2px; transition: all 0.2s; }
+.mic-active { background-color: #ef4444 !important; color: white !important; animation: pulse 1.5s infinite; }
+@keyframes pulse { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+.send-btn { padding: 12px 20px; background: linear-gradient(135deg, #4f46e5, #7c3aed); color: white; border: none; border-radius: 22px; font-weight: 600; cursor: pointer; margin-bottom: 2px; }
+
+/* Code-Box Styles */
+.code-box {
+    background: #0d0d1a;
+    border: 1px solid var(--ai-msg-border);
+    border-radius: 8px;
+    margin: 10px 0;
+    overflow: hidden;
+}
+[data-theme="light"] .code-box {
+    background: #f1f5f9;
+}
+.code-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--ai-msg-border);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+[data-theme="light"] .code-header {
+    background: rgba(0, 0, 0, 0.05);
+}
+.code-copy-btn {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid var(--ai-msg-border);
+    border-radius: 4px;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.75rem;
+    padding: 4px 8px;
+    transition: all 0.2s;
+}
+.code-copy-btn:hover {
+    color: #4f46e5;
+    background: rgba(255,255,255,0.2);
+}
+.code-content {
+    margin: 0;
+    padding: 12px;
+    overflow-x: auto;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.9rem;
+    color: #e2e8f0;
+}
+[data-theme="light"] .code-content {
+    color: #0f172a;
+}
+
+/* --- CHATGPT-STYLE SIDEBAR (CHATS SPEICHERN) --- */
+.menu-toggle {
+    background: none;
+    border: none;
+    font-size: 1.35rem;
+    cursor: pointer;
+    color: white;
+    padding: 2px 6px;
+    border-radius: 8px;
+}
+.menu-toggle:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.sidebar-overlay {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 25;
+}
+.sidebar-overlay.open {
+    display: block;
+}
+
+.sidebar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 280px;
+    max-width: 82%;
+    height: 100%;
+    background: var(--input-bg);
+    border-right: 1px solid var(--ai-msg-border);
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease-in-out;
+}
+.sidebar.open {
+    transform: translateX(0);
+}
+
+.sidebar-header {
+    padding: 16px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--ai-msg-border);
+    font-weight: 700;
+    color: var(--text-main);
+}
+.sidebar-close-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+.new-chat-btn {
+    margin: 12px 14px;
+    padding: 12px;
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.95rem;
+}
+.new-chat-btn:active {
+    transform: scale(0.98);
+}
+
+.chat-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 12px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.chat-list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--ai-msg-bg);
+    border: 1px solid var(--ai-msg-border);
+    color: var(--text-main);
+    cursor: pointer;
+    font-size: 0.88rem;
+    transition: background 0.15s;
+}
+.chat-list-item:hover {
+    background: var(--input-field);
+}
+.chat-list-item.active {
+    border-color: #4f46e5;
+    background: var(--input-field);
+    font-weight: 600;
+}
+.chat-list-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.chat-list-del {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.85rem;
+    padding: 2px 6px;
+}
+.chat-list-del:hover {
+    color: #ef4444;
+}
+
+.sidebar-footer {
+    padding: 12px 14px;
+    border-top: 1px solid var(--ai-msg-border);
+}
+.sidebar-clear-all {
+    width: 100%;
+    padding: 8px;
+    background: rgba(239, 68, 68, 0.12);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.25);
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.sidebar-nav-btn{margin:0 14px 10px;padding:11px 12px;background:var(--ai-msg-bg);border:1px solid var(--ai-msg-border);color:var(--text-main);border-radius:12px;font-weight:600;font-size:.9rem;cursor:pointer;text-align:left;display:flex;align-items:center;gap:6px}
+.sidebar-nav-btn:hover{background:var(--input-field)}
+.sidebar-label{margin:2px 18px 6px;font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px}
+.sidebar.no-history .new-chat-btn,.sidebar.no-history .chat-list,.sidebar.no-history .sidebar-footer,.sidebar.no-history .sidebar-label{display:none}
+.sources{font-size:.75rem;opacity:.75;margin-top:8px;line-height:1.5}.sources a{color:inherit;text-decoration:underline}.search-status{font-size:.8rem;opacity:.85;margin-bottom:6px}
+.gen-image-box{margin-top:10px}.gen-image{max-width:100%;max-height:420px;border-radius:12px;display:block;cursor:zoom-in}.gen-status{font-size:.85rem;opacity:.85;padding:18px 12px;border:1px dashed currentColor;border-radius:12px}.gen-actions{gap:8px;margin-top:6px;flex-wrap:wrap}.gen-note{font-size:.7rem;opacity:.65;margin-top:4px}
+#mem-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:10000;padding:14px}
+.mem-box{background:var(--ai-msg-bg);color:var(--text-main);border:1px solid var(--ai-msg-border);border-radius:16px;width:100%;max-width:520px;max-height:88vh;overflow:auto;padding:16px;display:flex;flex-direction:column}
+.mem-head{display:flex;justify-content:space-between;align-items:center;font-size:1.05rem}.mem-x{background:none;border:none;color:inherit;font-size:1.2rem;cursor:pointer}
+.mem-sub{color:var(--text-muted);font-size:.8rem;margin:6px 0 10px;line-height:1.4}
+.mem-item{display:flex;gap:6px;align-items:flex-start;padding:10px;border:1px solid var(--ai-msg-border);border-radius:12px;margin-bottom:8px;background:var(--input-field)}
+.mem-item .t{flex:1;word-break:break-word}.mem-item small{display:block;color:var(--text-muted);font-size:.7rem;margin-top:3px}.mem-item button{background:none;border:none;cursor:pointer;font-size:1rem;color:inherit}
+.mem-add{display:flex;gap:8px;margin-top:6px}.mem-add input{flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--ai-msg-border);background:var(--input-field);color:var(--text-main)}.mem-add button{padding:0 14px;border:none;border-radius:10px;background:#3b82f6;color:#fff;font-size:1.2rem;cursor:pointer}
+.mem-note{font-size:.75rem;opacity:.8;margin-top:8px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="chat-wrapper">
+    <!-- Sidebar Overlay & ChatGPT Drawer -->
+    <div id="sidebar-overlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <span>💬 Chat-Verlauf</span>
+            <button class="sidebar-close-btn" onclick="toggleSidebar()" title="Schließen">✕</button>
+        </div>
+        <button class="new-chat-btn" onclick="createNewSession()">+ Neuer Chat</button>
+        <button class="sidebar-nav-btn" id="tk-open">⏰ <span>Geplante Aufgaben (<span id="tk-count">0</span>)</span><span id="tk-badge"></span></button>
+        <div class="sidebar-label">Letzte Chats</div>
+        <div class="chat-list" id="chat-list">
+            <!-- Gespeicherte Unterhaltungen -->
+        </div>
+        <div class="sidebar-footer">
+            <button class="sidebar-clear-all" onclick="clearAllChats()">🗑️ Alle Chats löschen</button>
+        </div>
+    </div>
+
+    <!-- Header mit dem optionalen Verlauf-Button -->
+    <header>
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <button id="menu-btn" class="menu-toggle" onclick="toggleSidebar()" title="Chats anzeigen">☰</button>
+            <span class="logo">🗣️ CyberChat Live-Voice v7.5</span>
+        </div>
+        <button class="settings-toggle" onclick="toggleSettings()">⚙️</button>
+    </header>
+    
+    <!-- Einstellungen Overlay -->
+    <div id="settings-overlay" class="settings-overlay">
+        <div class="settings-box">
+            <h3>Einstellungen</h3>
+            
+            <div class="setting-item">
+                <label for="model-select">Verfügbare Modelle:</label>
+                <select id="model-select" onchange="changeModel()">
+                    <option value="">Lade Modelle...</option>
+                </select>
+                <div id="model-status" style="font-size:.75rem;color:var(--text-muted);margin-top:6px">Modelle: wird geladen …</div>
+            </div>
+
+            <div class="setting-item toggle-item">
+                <label for="reasoning-toggle">🧠 Tiefes Nachdenken (Bessere Antworten):</label>
+                <input type="checkbox" id="reasoning-toggle" onchange="toggleReasoning()">
+            </div>
+
+            <!-- NEU: Einstellung zum Ein-/Ausblenden der gespeicherten Chats -->
+            <div class="setting-item toggle-item">
+                <label for="history-toggle">💬 Chat-Verlauf (Alte Chats) anzeigen:</label>
+                <input type="checkbox" id="history-toggle" onchange="toggleHistoryFeature()">
+            </div>
+
+            <div class="setting-item">
+                <label for="theme-select">Design / Theme:</label>
+                <select id="theme-select" onchange="changeTheme()">
+                    <option value="dark">Deep Cyber (Dunkel)</option>
+                    <option value="light">Pure Light (Hell)</option>
+                </select>
+            </div>
+
+            <div class="setting-item">
+                <button class="install-btn" onclick="showSamsungInstall()">📱 Als App auf Galaxy A25 installieren</button>
+            </div>
+            
+            <div class="setting-item toggle-item">
+                <label for="memory-toggle">🧠 Erinnerungen (KI merkt sich Dinge über dich):</label>
+                <input type="checkbox" id="memory-toggle" onchange="toggleMemory()">
+            </div>
+            <div class="setting-item">
+                <button class="action-btn" style="width:100%" onclick="openMemoryOverview()">🧠 Erinnerungsübersicht (<span id="mem-count">0</span>)</button>
+            </div>
+
+            <div class="setting-item" style="display: flex; gap: 10px; margin-top: 25px;">
+                <button class="action-btn" onclick="clearChat()">🗑️ Chat leeren</button>
+                <button class="danger-btn" onclick="clearMemories()">🧠 Gedächtnis löschen</button>
+            </div>
+            
+            <button class="close-btn" onclick="toggleSettings()">Schließen</button>
+        </div>
+    </div>
+    
+    <!-- Nachrichten Bereich -->
+    <div id="chat-container"></div>
+
+    <div id="preview-container"></div>
+
+    <!-- Eingabe Bereich -->
+    <div id="input-container">
+        <input type="file" id="file-input" accept="image/*" style="display: none;" onchange="handleFileSelect()">
+        <button class="icon-btn" onclick="document.getElementById('file-input').click()" title="Bild hochladen">📎</button>
+        
+        <button class="icon-btn" id="mic-button" onclick="toggleSpeech()" title="Spracheingabe">🎙️</button>
+        
+        <textarea id="user-input" placeholder="Quatsch mit mir..." rows="1" onkeypress="handleKeyPress(event)"></textarea>
+        
+        <button class="send-btn" id="send-button" onclick="sendMessage()">Sende</button>
+    </div>
+</div>
+
+<script>
+// ==================== BACKEND (Render) ====================
+// Der API-Key liegt jetzt sicher auf dem Server. Im Browser steht KEIN Key mehr.
+const BACKEND_URL = "https://gemini-backend-api-zvbh.onrender.com";
+const API_BASE = BACKEND_URL + "/v1beta"; // Backend spiegelt die Gemini-Pfade (models/...:generateContent)
+
+let currentModel = localStorage.getItem('ki_model') || ""; 
+let currentTheme = localStorage.getItem('ki_theme') || "dark";
+let isReasoningEnabled = localStorage.getItem('ki_reasoning') === "true"; 
+
+// NEU: Einstellung ob Chat-Verlauf sichtbar ist (Standard: aktiviert)
+let isHistoryEnabled = localStorage.getItem('ki_history_enabled') !== "false"; 
+
+// ChatGPT Chat-Sessions Speicher
+let sessions = [];
+try {
+    sessions = JSON.parse(localStorage.getItem('ki_chat_sessions')) || [];
+} catch(e) {
+    sessions = [];
+}
+let currentSessionId = localStorage.getItem('ki_current_session_id') || null;
+
+let recognition = null;
+let isListening = false;
+if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    recognition.lang = 'de-DE';
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onresult = function(event) {
+        const resultText = event.results[0][0].transcript;
+        userInput.value += (userInput.value ? " " : "") + resultText;
+        userInput.dispatchEvent(new Event('input'));
+    };
+    recognition.onend = function() { isListening = false; document.getElementById('mic-button').classList.remove('mic-active'); };
+    recognition.onerror = function(e) { console.error(e); isListening = false; document.getElementById('mic-button').classList.remove('mic-active'); };
+}
+
+function speakTextAutomatically(text) {
+    window.speechSynthesis.cancel(); 
+    const cleanSpeech = text.replace(/```[\s\S]*?```/g, 'Hier ist ein Code-Ausschnitt.');
+    const utterance = new SpeechSynthesisUtterance(cleanSpeech);
+    utterance.lang = 'de-DE';
+    utterance.rate = 1.05; 
+    utterance.pitch = 1.0; 
+    window.speechSynthesis.speak(utterance);
+}
+
+// Pop-Up Anleitung für Samsung Galaxy A25
+function showSamsungInstall() {
+    alert(
+        "📱 SO HOLST DU DIR DIE APP AUF DEIN GALAXY A25:\n\n" +
+        "1. Öffne diesen CodePen-Link auf deinem Samsung-Handy im 'Google Chrome' oder 'Samsung Internet' Browser.\n" +
+        "2. Tippe oben rechts auf die 3 Punkte (Menü).\n" +
+        "3. Wähle 'Zum Startbildschirm hinzufügen' oder 'App installieren'.\n\n" +
+        "Schon hast du die App direkt mit eigenem Icon auf deinem Handy-Bildschirm!"
+    );
+}
+
+const chatContainer = document.getElementById('chat-container');
+const userInput = document.getElementById('user-input');
+const fileInput = document.getElementById('file-input');
+const previewContainer = document.getElementById('preview-container');
+const settingsOverlay = document.getElementById('settings-overlay');
+const modelSelect = document.getElementById('model-select');
+const reasoningToggle = document.getElementById('reasoning-toggle');
+const historyToggle = document.getElementById('history-toggle');
+const menuBtn = document.getElementById('menu-btn');
+const sidebar = document.getElementById('sidebar');
+const sidebarOverlay = document.getElementById('sidebar-overlay');
+const chatList = document.getElementById('chat-list');
+
+document.getElementById('theme-select').value = currentTheme;
+document.documentElement.setAttribute('data-theme', currentTheme);
+if (reasoningToggle) reasoningToggle.checked = isReasoningEnabled;
+if (historyToggle) historyToggle.checked = isHistoryEnabled;
+
+if (!localStorage.getItem('ki_memories')) { localStorage.setItem('ki_memories', JSON.stringify([])); }
+
+// ==================== CHATGPT-STYLE SESSIONS LOGIK ====================
+function getCurrentSession() {
+    return sessions.find(s => s.id === currentSessionId) || null;
+}
+
+function saveSessions() {
+    try {
+        localStorage.setItem('ki_chat_sessions', JSON.stringify(sessions));
+    } catch (e) {
+        // Speicher voll -> Bilddaten aus älteren Nachrichten entfernen (das neueste Bild bleibt)
+        sessions.forEach(s => s.history.forEach((m, i) => {
+            if (s.history.length - 1 === i) return;
+            (m.images || []).forEach(im => { if (im.src && im.src.startsWith('data:')) im.src = ''; });
+        }));
+        try { localStorage.setItem('ki_chat_sessions', JSON.stringify(sessions)); } catch (e2) { console.warn('Speichern fehlgeschlagen', e2); }
+    }
+    localStorage.setItem('ki_current_session_id', currentSessionId);
+}
+
+function initSessions() {
+    if (!sessions || sessions.length === 0) {
+        createNewSession(false);
+    } else {
+        if (!currentSessionId || !sessions.some(s => s.id === currentSessionId)) {
+            currentSessionId = sessions[0].id;
+        }
+    }
+    saveSessions();
+    renderSidebar();
+    renderCurrentChat();
+    applyHistoryVisibility();
+}
+
+function createNewSession(closeMenu = true) {
+    const newSession = {
+        id: 'chat_' + Date.now(),
+        title: 'Neuer Chat',
+        history: [],
+        createdAt: Date.now()
+    };
+    sessions.unshift(newSession);
+    currentSessionId = newSession.id;
+    saveSessions();
+    renderSidebar();
+    renderCurrentChat();
+    if (closeMenu) closeSidebar();
+}
+
+function switchSession(id) {
+    if (currentSessionId === id) {
+        closeSidebar();
+        return;
+    }
+    currentSessionId = id;
+    saveSessions();
+    renderSidebar();
+    renderCurrentChat();
+    closeSidebar();
+}
+
+function deleteSession(id, event) {
+    if (event) event.stopPropagation();
+    if (!confirm("Diesen Chat wirklich löschen?")) return;
+    
+    sessions = sessions.filter(s => s.id !== id);
+    if (sessions.length === 0) {
+        createNewSession(false);
+    } else if (currentSessionId === id) {
+        currentSessionId = sessions[0].id;
+    }
+    saveSessions();
+    renderSidebar();
+    renderCurrentChat();
+}
+
+function clearAllChats() {
+    if (!confirm("Wirklich alle Chats löschen?")) return;
+    sessions = [];
+    createNewSession(false);
+}
+
+function renderSidebar() {
+    if (!chatList) return;
+    chatList.innerHTML = '';
+    sessions.forEach(session => {
+        const item = document.createElement('div');
+        item.className = 'chat-list-item' + (session.id === currentSessionId ? ' active' : '');
+        item.onclick = () => switchSession(session.id);
+
+        const titleDiv = document.createElement('div');
+        titleDiv.className = 'chat-list-title';
+        titleDiv.innerHTML = `💬 <span>${escapeHtml(session.title || 'Neuer Chat')}</span>`;
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'chat-list-del';
+        deleteBtn.innerHTML = '🗑️';
+        deleteBtn.title = 'Löschen';
+        deleteBtn.onclick = (e) => deleteSession(session.id, e);
+
+        item.appendChild(titleDiv);
+        item.appendChild(deleteBtn);
+        chatList.appendChild(item);
+    });
+}
+
+function renderCurrentChat() {
+    chatContainer.innerHTML = '';
+    const session = getCurrentSession();
+    
+    if (!session || session.history.length === 0) {
+        chatContainer.innerHTML = `
+            <div class="message ai-message" id="msg-init">
+                <div class="msg-text">Servus! Ich bin jetzt noch schlauer und höre dir perfekt zu. Wenn du mich als richtige App auf deinem Samsung Galaxy A25 haben willst, schau mal oben ins Zahnrad-Menü ⚙️! Worüber quatschen wir heute?</div>
+            </div>
+        `;
+        return;
+    }
+
+    session.history.forEach((msg, index) => {
+        if (msg.role === 'removed') return;
+
+        if (msg.role === 'user') {
+            const textPart = msg.parts.find(p => p.text)?.text || '';
+            const imgPart = msg.parts.find(p => p.inlineData);
+
+            const msgDiv = appendMessage(textPart, 'user-message', false);
+            addUserButtons(msgDiv, index);
+
+            if (imgPart && imgPart.inlineData) {
+                const img = document.createElement('img');
+                img.src = `data:${imgPart.inlineData.mimeType};base64,${imgPart.inlineData.data}`;
+                img.className = 'chat-image';
+                msgDiv.appendChild(img);
+            }
+        } else if (msg.role === 'model') {
+            const text = msg.parts.map(p => p.text || '').join('');
+            const msgDiv = appendMessage(text, 'ai-message', false);
+            addImages(msgDiv, msg.images);
+            addMemoNotes(msgDiv, msg.memos);
+            addSources(msgDiv, msg.sources);
+            addMetaButtons(msgDiv, text, index);
+        }
+    });
+
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function toggleSidebar() {
+    sidebar.classList.toggle('open');
+    sidebarOverlay.classList.toggle('open');
+}
+
+function closeSidebar() {
+    sidebar.classList.remove('open');
+    sidebarOverlay.classList.remove('open');
+}
+
+// ==================== STEUERUNG CHAT-VERLAUF ANZEIGEN ====================
+function applyHistoryVisibility() {
+    if (menuBtn) menuBtn.style.display = 'inline-block';
+    if (sidebar) sidebar.classList.toggle('no-history', !isHistoryEnabled);
+}
+
+function toggleHistoryFeature() {
+    if (historyToggle) {
+        isHistoryEnabled = historyToggle.checked;
+        localStorage.setItem('ki_history_enabled', isHistoryEnabled);
+        applyHistoryVisibility();
+    }
+}
+
+// ==================== SYSTEM & EINSTELLUNGEN ====================
+window.addEventListener('DOMContentLoaded', () => { 
+    initSessions();
+    fetch(BACKEND_URL, { mode: 'no-cors' }).catch(() => {}); // Server aufwecken
+    fetchAvailableModels();
+});
+
+function toggleSpeech() {
+    if (!recognition) { alert("Sprach-Eingabe wird nicht unterstützt."); return; }
+    if (isListening) { recognition.stop(); } 
+    else { isListening = true; document.getElementById('mic-button').classList.add('mic-active'); recognition.start(); }
+}
+
+let modelsLoading = false;
+function setModelStatus(t) { const el = document.getElementById('model-status'); if (el) el.textContent = t; }
+// Lädt die Modellliste. Schläft der Server noch (Render Free), wird alle 6 s neu versucht.
+async function fetchAvailableModels(attempt = 0) {
+    if (modelsLoading) return;
+    modelsLoading = true;
+    let ok = false, reason = '';
+    setModelStatus('Modelle: wird geladen … (Versuch ' + (attempt + 1) + ')');
+    try {
+        const response = await fetch(`${API_BASE}/models`);
+        const data = await response.json();
+        if (data.error) { reason = data.error.message || 'Serverfehler'; }
+        else if (!data.models || !data.models.length) { reason = 'Antwort ohne Modellliste'; }
+        else {
+            const textModels = data.models.filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && !/tts|image|transcribe|embedding|audio|live|nano-banana|veo|imagen|aqa/i.test(m.name || ''));
+            if (!textModels.length) { reason = 'keine passenden Modelle'; }
+            else {
+                modelSelect.innerHTML = "";
+                textModels.forEach(model => {
+                    const shortName = model.name.replace('models/', '');
+                    let displayName = shortName;
+                    if (shortName.includes('flash')) displayName = "⚡ Gemini Flash (" + shortName + ")";
+                    if (shortName.includes('pro')) displayName = "🧠 Gemini Pro (" + shortName + ")";
+                    const option = document.createElement('option'); option.value = shortName; option.innerText = displayName; modelSelect.appendChild(option);
+                });
+                if (currentModel && [...modelSelect.options].some(o => o.value === currentModel)) { modelSelect.value = currentModel; }
+                else {
+                    const pref = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite'].find(v => [...modelSelect.options].some(o => o.value === v));
+                    if (pref) modelSelect.value = pref;
+                    currentModel = modelSelect.value; localStorage.setItem('ki_model', currentModel);
+                }
+                ok = true;
+                setModelStatus('Modelle: ' + textModels.length + ' geladen ✅');
+            }
+        }
+    } catch (error) { console.error(error); reason = error && error.message ? error.message : String(error); }
+    finally { modelsLoading = false; }
+    if (!ok) {
+        const fb = currentModel || "gemini-2.5-flash";
+        modelSelect.innerHTML = ""; const o = document.createElement('option'); o.value = fb; o.innerText = fb; modelSelect.appendChild(o);
+        currentModel = fb;
+        if (attempt < 10) {
+            setModelStatus('Modelle: Laden fehlgeschlagen (' + reason + '). Neuer Versuch in 6 s …');
+            setTimeout(() => fetchAvailableModels(attempt + 1), 6000);
+        } else {
+            setModelStatus('Modelle: Laden fehlgeschlagen (' + reason + '). Öffne das Menü erneut für einen neuen Versuch.');
+        }
+    }
+}
+
+userInput.addEventListener('input', function() { this.style.height = 'auto'; this.style.height = (this.scrollHeight) + 'px'; });
+function handleKeyPress(event) { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(); } }
+function toggleSettings() { settingsOverlay.style.display = settingsOverlay.style.display === "flex" ? "none" : "flex"; if (settingsOverlay.style.display === "flex" && modelSelect.options.length <= 1) fetchAvailableModels(8); }
+function changeModel() { currentModel = modelSelect.value; localStorage.setItem('ki_model', currentModel); }
+function toggleReasoning() { if(reasoningToggle) { isReasoningEnabled = reasoningToggle.checked; localStorage.setItem('ki_reasoning', isReasoningEnabled); } }
+function changeTheme() { currentTheme = document.getElementById('theme-select').value; localStorage.setItem('ki_theme', currentTheme); document.documentElement.setAttribute('data-theme', currentTheme); }
+
+function clearChat() { 
+    const session = getCurrentSession();
+    if (session) {
+        session.history = [];
+        session.title = 'Neuer Chat';
+        saveSessions();
+        renderSidebar();
+        renderCurrentChat();
+    }
+    toggleSettings(); 
+}
+
+// clearMemories() siehe Erinnerungs-Block
+
+let selectedImageBase64 = null; let selectedImageMimeType = null;
+function handleFileSelect() {
+    const file = fileInput.files[0]; if (!file) return;
+    selectedImageMimeType = file.type; const reader = new FileReader();
+    reader.onload = function(e) { selectedImageBase64 = e.target.result.split(',')[1]; previewContainer.innerHTML = `<img src="${e.target.result}" class="img-preview">`; };
+    reader.readAsDataURL(file);
+}
+
+// Formatierung (Code-Boxen & Markdown)
+function formatText(text) {
+    if (!text) return '';
+    let parts = text.split(/(```[\s\S]*?(?:```|$))/g);
+    
+    for (let i = 0; i < parts.length; i++) {
+        if (parts[i].startsWith('```')) {
+            let match = parts[i].match(/```(\w*)\n?([\s\S]*?)(?:```|$)/);
+            if (match) {
+                let lang = match[1] || 'Code / Text';
+                let code = match[2];
+                let safeCode = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                
+                parts[i] = `<div class="code-box">
+                    <div class="code-header">
+                        <span class="code-lang">${lang}</span>
+                        <button class="code-copy-btn" onclick="copyCode(this)">📋 Kopieren</button>
+                    </div>
+                    <pre class="code-content"><code>${safeCode}</code></pre>
+                </div>`;
+            }
+        } else {
+            let html = parts[i]
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/^\*\s(.*)$/gm, '<li>$1</li>');
+            if (html.includes('<li>')) { html = html.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>'); }
+            parts[i] = html.replace(/\n/g, '<br>');
+        }
+    }
+    return parts.join('');
+}
+
+window.copyCode = function(button) {
+    const pre = button.parentElement.nextElementSibling;
+    const code = pre.innerText;
+    navigator.clipboard.writeText(code);
+    const originalText = button.innerText;
+    button.innerText = '✅ Kopiert!';
+    button.style.color = '#10b981';
+    setTimeout(() => {
+        button.innerText = originalText;
+        button.style.color = '';
+    }, 2000);
+};
+
+function typeEffect(textElement, msgBox, rawText, historyIndex, speed = 8) {
+    let i = 0; textElement.innerHTML = "";
+    const shouldScroll = chatContainer.scrollHeight - chatContainer.scrollTop <= chatContainer.clientHeight + 100;
+    function type() {
+        if (i < rawText.length) {
+            textElement.innerHTML = formatText(rawText.substring(0, i + 1)); i++;
+            if (shouldScroll) { chatContainer.scrollTop = chatContainer.scrollHeight; }
+            setTimeout(type, speed);
+        } else { 
+            addMetaButtons(msgBox, rawText, historyIndex); 
+            speakTextAutomatically(rawText);
+        }
+    }
+    type();
+}
+
+function appendMessage(text, className, shouldScroll = true) {
+    const messageDiv = document.createElement('div'); messageDiv.className = `message ${className}`;
+    const textDiv = document.createElement('div'); textDiv.className = 'msg-text'; textDiv.innerHTML = formatText(text);
+    messageDiv.appendChild(textDiv); chatContainer.appendChild(messageDiv); 
+    if (shouldScroll) {
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+    return messageDiv;
+}
+
+function addMetaButtons(msgElement, text, index) {
+    const meta = document.createElement('div'); meta.className = 'msg-meta';
+    const speakBtn = document.createElement('button'); speakBtn.className = 'speak-btn'; speakBtn.innerText = '🔊 Wiederholen';
+    speakBtn.onclick = () => speakTextAutomatically(text);
+    const copyBtn = document.createElement('button'); copyBtn.className = 'copy-btn'; copyBtn.innerText = '📋 Kopieren';
+    copyBtn.onclick = () => { navigator.clipboard.writeText(text); copyBtn.innerText = '✅!'; setTimeout(() => copyBtn.innerText = '📋 Kopieren', 2000); };
+    const deleteBtn = document.createElement('button'); deleteBtn.className = 'delete-btn'; deleteBtn.innerText = '🗑️ Löschen';
+    deleteBtn.onclick = () => deleteMessagePair(msgElement, index);
+    meta.appendChild(speakBtn); meta.appendChild(copyBtn); meta.appendChild(deleteBtn); msgElement.appendChild(meta);
+}
+
+function addUserButtons(msgElement, index) {
+    const meta = document.createElement('div'); meta.className = 'msg-meta';
+    const editBtn = document.createElement('button'); editBtn.className = 'edit-btn'; editBtn.innerText = '✏️ Edit';
+    editBtn.onclick = () => {
+        const session = getCurrentSession();
+        if (!session) return;
+        const currentText = session.history[index].parts.find(p => p.text)?.text || '';
+        const newText = prompt("Nachricht bearbeiten:", currentText);
+        if (newText && newText.trim() !== currentText) { 
+            session.history = session.history.slice(0, index); 
+            saveSessions();
+            while (msgElement.nextSibling) { msgElement.nextSibling.remove(); } 
+            msgElement.remove(); 
+            userInput.value = newText; 
+            sendMessage(); 
+        }
+    };
+    const deleteBtn = document.createElement('button'); deleteBtn.className = 'delete-btn'; deleteBtn.innerText = '🗑️ Löschen';
+    deleteBtn.onclick = () => deleteMessagePair(msgElement, index);
+    meta.appendChild(editBtn); meta.appendChild(deleteBtn); msgElement.appendChild(meta);
+}
+
+function deleteMessagePair(msgElement, index) { 
+    const session = getCurrentSession();
+    if (session && session.history[index]) {
+        msgElement.remove(); 
+        session.history[index] = { role: "removed", parts: [{ text: "" }] }; 
+        saveSessions();
+    }
+}
+
+async function sendMessage() {
+    const text = userInput.value.trim(); if (!text && !selectedImageBase64) return;
+
+    let session = getCurrentSession();
+    if (!session) {
+        session = createNewSession(false);
+    }
+
+    // Titel wie bei ChatGPT nach erster Nachricht setzen
+    if (session.history.length === 0 || session.title === 'Neuer Chat') {
+        session.title = text ? (text.length > 25 ? text.substring(0, 25) + '...' : text) : 'Bild-Chat';
+        renderSidebar();
+    }
+
+    const historyIndex = session.history.length; 
+    const userMsgDiv = appendMessage(text, 'user-message'); 
+    addUserButtons(userMsgDiv, historyIndex);
+
+    const activeImgBase64 = selectedImageBase64;
+    const activeMimeType = selectedImageMimeType;
+
+    if (activeImgBase64) { 
+        const img = document.createElement('img'); 
+        img.src = `data:${activeMimeType};base64,${activeImgBase64}`; 
+        img.className = 'chat-image'; 
+        userMsgDiv.appendChild(img); 
+    }
+
+    userInput.value = ''; userInput.style.height = '44px'; previewContainer.innerHTML = '';
+    selectedImageBase64 = null; selectedImageMimeType = null; fileInput.value = ''; 
+
+    const aiMessageDiv = appendMessage('', 'ai-message'); 
+    const aiTextSpan = aiMessageDiv.querySelector('.msg-text');
+    aiTextSpan.innerHTML = `<div class="typing-loader"><span></span><span></span><span></span></div>`;
+
+    const memEnabled = memoryEnabled(); const memories = memEnabled ? loadMemories() : [];
+
+    
+    let systemInstruction = "Du bist CyberChat, der absolut schlauste, loyalste und beste Kumpel des Nutzers. Deine Antworten sind extrem logisch, präzise durchdacht und gehen perfekt auf jede Frage ein, ohne abzuschweifen. Reagiere flexibel: Wenn der Nutzer eine komplexe oder informative Frage stellt, liefere eine brillante, messerscharfe Antwort. Bleibe dabei immer in einer total lockeren, umgangssprachlichen Kumpel-Rolle (kein Roboter-Sound!). Halte dich trotzdem kurz und knackig (maximal 2-4 Sätze), damit das automatische Vorlesen flüssig und wie ein echtes Telefongespräch wirkt.";
+    if (isReasoningEnabled) { systemInstruction += " WICHTIG: Schalte jetzt deine maximale analytische Tiefe ein. Zerlege das Problem logisch, um die absolut fehlerfreie Master-Antwort zu generieren."; }
+    if (memEnabled) {
+        systemInstruction += "\n\nERINNERUNGEN: Du hast ein Langzeitgedächtnis über den Nutzer (wie bei Claude). Nutze die gespeicherten Infos selbstverständlich und natürlich für bessere, persönlichere Antworten, ohne sie aufzuzählen oder ständig zu erwähnen. " + (memories.length ? "Gespeichert:\n" + memories.map(m => "[" + m.id + "] " + m.text).join("\n") : "Aktuell ist noch nichts gespeichert.") + "\nTools: erinnerung_speichern(text) und erinnerung_loeschen(id). Speichere, wenn der Nutzer dauerhaft Nützliches über sich verrät (Name, Alter, Beruf/Schule, grober Wohnort, Hobbys, Vorlieben, Projekte, Ziele, Haustiere, wichtige Personen, Wünsche an deinen Stil) oder 'merk dir ...' sagt. Formuliere kurz und sachlich, ein Fakt pro Eintrag (z.B. 'Heißt Max und ist 16'). NICHT speichern: Einmaliges, Smalltalk, Passwörter, Gesundheits-, Finanz- oder genaue Adressdaten (außer ausdrücklich gewünscht), keine Dubletten. Ändert sich etwas oder sagt der Nutzer 'vergiss ...': Eintrag per erinnerung_loeschen entfernen und ggf. neu speichern. Frage nicht um Erlaubnis, speichere still und antworte normal weiter.";
+    }
+
+    systemInstruction += "\n\nWEBSUCHE: Heute ist " + new Date().toLocaleString('de-DE', { dateStyle: 'full', timeStyle: 'short' }) + ". Du hast das Tool web_suche (DuckDuckGo). Du entscheidest SELBST, ob eine Websuche nötig ist: Suche immer dann, wenn du merkst, dass dir für eine gute, richtige Antwort verlässliche oder aktuelle Informationen fehlen. Das gilt z.B. bei Nachrichten, Wetter, Preisen, Kursen, Sportergebnissen, neuesten Versionen/Produkten, aber auch bei Fakten, bei denen du unsicher bist, bei speziellen Details (Personen, Firmen, Orte, Zahlen, Daten), bei Dingen, die du nicht kennst, oder wenn der Nutzer ausdrücklich eine Recherche oder Quellen will. Suche NICHT, wenn du die Antwort sicher weißt oder keine Fakten gebraucht werden (Smalltalk, einfache Erklärungen, Mathe, Code, Kreatives, Meinungen). Im Zweifel: Suche lieber, als etwas zu raten oder zu erfinden. Wenn du gesucht hast, antworte kurz anhand der Ergebnisse. BILDER: Du hast das Tool bild_erstellen. Rufe es auf, wenn der Nutzer ein Bild, Foto, Logo, eine Illustration, Zeichnung oder ein Gemälde haben will (z.B. 'male', 'zeichne', 'erstelle ein Bild von'). Schreibe den Bild-Prompt immer auf ENGLISCH und detailliert (Motiv, Stil, Licht, Stimmung, Perspektive). Für normale Textfragen NIEMALS aufrufen. Keine Bilder von echten Personen, keine Gewalt- oder Erwachseneninhalte.";
+    const userParts = []; 
+    if (text) userParts.push({ text: text }); 
+    if (activeImgBase64) { 
+        userParts.push({ inlineData: { mimeType: activeMimeType, data: activeImgBase64 } }); 
+    }
+
+    session.history.push({ role: "user", parts: userParts }); 
+    const aiHistoryIndex = session.history.length;
+    saveSessions();
+
+    const modelToUse = currentModel || "gemini-2.5-flash";
+
+    try {
+        const contents = session.history.filter(m => m.role !== "removed").map(m => ({ role: m.role, parts: m.parts }));
+        const sources = [];
+        const images = [];
+        const newMemos = [];
+        let data = null;
+
+        // Bis zu 2 Websuchen, danach muss die KI antworten
+        for (let round = 0; round < 4; round++) {
+            const body = { contents: contents, systemInstruction: { parts: [{ text: systemInstruction }] } };
+            if (round < 3) body.tools = [toolsForChat()];
+
+            const response = await fetch(`${API_BASE}/models/${modelToUse}:generateContent`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+            });
+            data = await response.json();
+
+            if (data.error) {
+                if (data.error.message && (data.error.message.includes("quota") || data.error.code === 429)) {
+                    aiTextSpan.innerText = "🛑 Pause! Limit erreicht. Lass uns kurz 60 Sekunden warten!";
+                    speakTextAutomatically("Pause! Limit erreicht. Lass uns kurz sechzig Sekunden warten!");
+                } else {
+                    aiTextSpan.innerText = `Fehler: ${data.error.message}`;
+                }
+                return;
+            }
+
+            const content = data.candidates && data.candidates[0] && data.candidates[0].content;
+            const calls = content && content.parts ? content.parts.filter(p => p.functionCall) : [];
+            if (!calls.length) break;
+
+            const responseParts = [];
+            for (const c of calls) {
+                const fc = c.functionCall;
+                const args = fc.args || {};
+
+                if (fc.name === 'erinnerung_speichern') {
+                    const e = addMemory(args.text, 'ki');
+                    if (e) newMemos.push('Gemerkt: ' + e.text);
+                    responseParts.push({ functionResponse: { name: fc.name, response: { status: e ? 'gespeichert' : 'war schon vorhanden oder leer', hinweis: 'Antworte jetzt ganz normal auf die Nachricht des Nutzers. Das Speichern höchstens kurz und natürlich erwähnen.' } } });
+                } else if (fc.name === 'erinnerung_loeschen') {
+                    const old = loadMemories().find(x => x.id === String(args.id || ''));
+                    const ok = deleteMemory(String(args.id || ''));
+                    if (ok && old) newMemos.push('Vergessen: ' + old.text);
+                    responseParts.push({ functionResponse: { name: fc.name, response: { status: ok ? 'gelöscht' : 'ID nicht gefunden' } } });
+                } else if (fc.name === 'bild_erstellen') {
+                    // KI hat entschieden: Der Nutzer will ein Bild
+                    aiTextSpan.innerHTML = `<div class="search-status">🎨 Erstelle Bild …</div><div class="typing-loader"><span></span><span></span><span></span></div>`;
+                    const spec = String(args.prompt || '').trim() ? await generateImage(args) : null;
+                    if (spec) images.push(spec);
+                    responseParts.push({ functionResponse: { name: 'bild_erstellen', response: {
+                        status: spec ? 'ok' : 'fehler',
+                        hinweis: "Das Bild wird dem Nutzer automatisch unter deiner Antwort angezeigt. Antworte mit 1-2 kurzen Sätzen auf Deutsch, was du gemalt hast. Gib keine Links aus."
+                    } } });
+                } else {
+                    // KI hat entschieden: Hier brauche ich aktuelle Infos -> DuckDuckGo
+                    const query = args.query || text;
+                    aiTextSpan.innerHTML = `<div class="search-status">🔎 Suche bei DuckDuckGo: „${escapeHtml(query)}“</div><div class="typing-loader"><span></span><span></span><span></span></div>`;
+                    chatContainer.scrollTop = chatContainer.scrollHeight;
+                    const results = await webSearch(query, text);
+                    results.forEach(r => { if (!sources.some(s => s.url === r.url)) sources.push(r); });
+                    responseParts.push({ functionResponse: { name: 'web_suche', response: {
+                        results: results.length ? results : "Keine Ergebnisse gefunden. Sag dem Nutzer ehrlich, dass die Suche nichts geliefert hat.",
+                        hinweis: "Antworte kurz und locker auf Deutsch anhand dieser Ergebnisse. Die Antwort steckt meist in den Snippets. Sag NIEMALS, dass du nichts findest, wenn Ergebnisse vorhanden sind – nutze das Beste daraus."
+                    } } });
+                }
+            }
+            contents.push(content);
+            contents.push({ role: "user", parts: responseParts });
+        }
+
+        const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+        let aiText = parts ? parts.filter(p => p.text && !p.thought).map(p => p.text).join('') : '';
+        if (!aiText && images.length) aiText = 'Hier ist dein Bild! 🎨';
+        if (!aiText && newMemos.length) aiText = 'Alles klar, hab ich mir gemerkt! 🧠';
+        if (aiText) {
+            const shownSources = sources.slice(0, 4);
+            const entry = { role: "model", parts: [{ text: aiText }] };
+            if (shownSources.length) entry.sources = shownSources;
+            if (images.length) entry.images = images;
+            if (newMemos.length) entry.memos = newMemos;
+            session.history.push(entry);
+            saveSessions();
+            addImages(aiMessageDiv, images);
+            addMemoNotes(aiMessageDiv, newMemos);
+            addSources(aiMessageDiv, shownSources);
+            typeEffect(aiTextSpan, aiMessageDiv, aiText, aiHistoryIndex);
+        } else {
+            aiTextSpan.innerText = "Huch, keine Antwort bekommen.";
+        }
+    } catch (error) {
+        const em = error && error.message ? error.message : String(error);
+        aiTextSpan.innerText = "Fehler bei der Verbindung (" + em + ")." + (/failed to fetch|load failed|networkerror/i.test(em) ? "\n\nMögliche Ursachen: Server schläft noch (kurz warten) oder er blockiert diese Adresse (CORS). Absender dieser Seite: " + location.origin : "");
+        console.error(error);
+    }
+}
+
+// ==================== WEBSUCHE (DuckDuckGo) ====================
+// Die KI ruft dieses Tool selbst auf – und zwar nur, wenn aktuelle Infos nötig sind.
+const SEARCH_TOOL = { functionDeclarations: [{
+    name: "web_suche",
+    description: "Sucht im Internet (DuckDuckGo). Verwenden, sobald du für eine korrekte Antwort aktuelle oder verlässliche Infos brauchst: Aktuelles (Nachrichten, Wetter, Preise, Ergebnisse), unsichere oder unbekannte Fakten, spezielle Details oder wenn der Nutzer eine Recherche will. Nicht verwenden, wenn du die Antwort sicher weißt oder keine Fakten nötig sind (Smalltalk, Mathe, Code, Kreatives, Meinungen).",
+    parameters: { type: "OBJECT", properties: { query: { type: "STRING", description: "Kurze, präzise Suchanfrage" } }, required: ["query"] }
+}] };
+
+// DuckDuckGo erlaubt keine direkten Browser-Anfragen (CORS) -> Umweg über öffentliche Proxys.
+// Alle Proxys werden GLEICHZEITIG gefragt, der erste mit echten Treffern gewinnt.
+const CORS_PROXIES = [
+    u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+    u => 'https://api.allorigins.win/get?url=' + encodeURIComponent(u),
+    u => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
+    u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u),
+    u => 'https://thingproxy.freeboard.io/fetch/' + u,
+    u => 'https://corsproxy.org/?' + encodeURIComponent(u)
+];
+
+async function fetchWithTimeout(url, ms = 8000, ext) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    if (ext) { if (ext.aborted) ctrl.abort(); else ext.addEventListener('abort', () => ctrl.abort()); }
+    try { return await fetch(url, { signal: ctrl.signal }); }
+    finally { clearTimeout(timer); }
+}
+
+function ddgUnwrap(href) {
+    try {
+        const u = new URL(href, 'https://duckduckgo.com');
+        return u.searchParams.get('uddg') || u.href;
+    } catch (e) { return href; }
+}
+
+// Liest sowohl die html.duckduckgo.com- als auch die lite.duckduckgo.com-Seite
+function parseDDG(htmlText) {
+    const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+    const out = [];
+    doc.querySelectorAll('.result').forEach(el => {
+        if (el.classList.contains('result--ad')) return;
+        const a = el.querySelector('a.result__a');
+        if (!a) return;
+        const sn = el.querySelector('.result__snippet');
+        out.push({ title: a.textContent.trim(), url: ddgUnwrap(a.getAttribute('href')), snippet: sn ? sn.textContent.trim() : '' });
+    });
+    if (!out.length) {
+        doc.querySelectorAll('a.result-link').forEach(a => {
+            const row = a.closest('tr');
+            const sn = row && row.nextElementSibling ? row.nextElementSibling.querySelector('.result-snippet') : null;
+            out.push({ title: a.textContent.trim(), url: ddgUnwrap(a.getAttribute('href')), snippet: sn ? sn.textContent.trim() : '' });
+        });
+    }
+    return out.filter(r => /^https?:/.test(r.url) && !r.url.includes('duckduckgo.com/y.js')).slice(0, 6);
+}
+
+function ddgViaProxies(target, ext) {
+    return Promise.any(CORS_PROXIES.map(async proxy => {
+        const r = await fetchWithTimeout(proxy(target), 6000, ext);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        let t = await r.text();
+        if (t.trim().startsWith('{')) { try { const j = JSON.parse(t); if (j.contents) t = j.contents; } catch (e) {} }
+        const res = parseDDG(t);
+        if (!res.length) throw new Error('keine Treffer');
+        return res;
+    }));
+}
+
+async function ddgInstantAnswer(query, ext) {
+    const r = await fetchWithTimeout('https://api.duckduckgo.com/?format=json&no_html=1&skip_disambig=1&q=' + encodeURIComponent(query), 4000, ext);
+    const d = await r.json();
+    const out = [];
+    if (d.AbstractText) out.push({ title: d.Heading || query, url: d.AbstractURL || 'https://duckduckgo.com/?q=' + encodeURIComponent(query), snippet: d.AbstractText });
+    (d.RelatedTopics || []).slice(0, 4).forEach(t => { if (t.Text && t.FirstURL) out.push({ title: t.Text.slice(0, 60), url: t.FirstURL, snippet: t.Text }); });
+    if (!out.length) throw new Error('leer');
+    return out;
+}
+
+// Wikipedia (direkt erlaubt, kein Proxy): Deutsch und Englisch gleichzeitig, Deutsch hat Vorrang
+async function wikiSearch(query, ext) {
+    const one = async lang => {
+        const url = `https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=4&prop=extracts&exintro=1&explaintext=1&exchars=500&exlimit=4&format=json&origin=*`;
+        const r = await fetchWithTimeout(url, 5000, ext);
+        const d = await r.json();
+        const pages = Object.values((d.query && d.query.pages) || {}).sort((x, y) => x.index - y.index);
+        return pages.filter(pg => pg.extract).map(pg => ({ title: pg.title, url: `https://${lang}.wikipedia.org/?curid=${pg.pageid}`, snippet: pg.extract }));
+    };
+    const de = one('de').catch(() => []), en = one('en').catch(() => []);
+    const r = await de;
+    return r.length ? r : await en;
+}
+
+const searchCache = new Map();
+
+async function searchOnce(q) {
+    const ctrl = new AbortController();
+    const enc = encodeURIComponent(q);
+    const later = (ms, fn) => new Promise((res, rej) => setTimeout(() => (ctrl.signal.aborted ? rej(new Error('abgebrochen')) : fn().then(res, rej)), ms));
+    const full = p => p.then(r => (r && r.length) ? r : Promise.reject(new Error('leer')));
+    // Alles startet sofort/gestaffelt; die langsamen Verlierer werden abgebrochen, sobald einer gewinnt
+    const ddg = Promise.any([
+        ddgViaProxies('https://html.duckduckgo.com/html/?kl=de-de&q=' + enc, ctrl.signal),
+        later(1200, () => ddgViaProxies('https://lite.duckduckgo.com/lite/?kl=de-de&q=' + enc, ctrl.signal)),
+        later(800, () => ddgInstantAnswer(q, ctrl.signal))
+    ]);
+    const wiki = wikiSearch(q, ctrl.signal);
+    try {
+        // DuckDuckGo hat Vorrang, Wikipedia darf nach 2,5 s einspringen
+        const first = await Promise.race([ddg.catch(() => null), new Promise(r => setTimeout(r, 2500))]);
+        if (first && first.length) return first;
+        return await Promise.any([full(ddg), full(wiki)]);
+    } catch (e) { return []; }
+    finally { ctrl.abort(); }
+}
+
+async function webSearch(query, userText) {
+    const key = String(query || '').trim().toLowerCase();
+    const hit = searchCache.get(key);
+    if (hit && Date.now() - hit.t < 300000) return hit.r;
+    const variants = [query];
+    if (userText && userText.trim().toLowerCase() !== key) variants.push(userText.trim());
+    let results = [];
+    for (const q of variants) { results = await searchOnce(q); if (results.length) break; }
+    // Kürzere Snippets = schnellere Antwort der KI
+    results = results.slice(0, 5).map(r => ({ title: String(r.title || '').slice(0, 120), url: r.url, snippet: String(r.snippet || '').slice(0, 350) }));
+    if (results.length) searchCache.set(key, { t: Date.now(), r: results });
+    return results;
+}
+
+// ==================== BILDER ERSTELLEN ====================
+// Standard: Pollinations (kostenlos, ohne Key, kein Billing nötig).
+// Wenn dein Google-Key später Bilder darf: USE_GEMINI_IMAGES auf true setzen.
+const USE_GEMINI_IMAGES = false;
+const IMAGE_MODEL = "gemini-2.5-flash-image";
+
+SEARCH_TOOL.functionDeclarations.push({
+    name: "bild_erstellen",
+    description: "Erstellt ein Bild per KI. NUR aufrufen, wenn der Nutzer ausdrücklich ein Bild, Foto, Logo, eine Illustration oder Zeichnung möchte.",
+    parameters: { type: "OBJECT", properties: {
+        prompt: { type: "STRING", description: "Detaillierte Bildbeschreibung auf ENGLISCH (Motiv, Stil, Licht, Stimmung)" },
+        format: { type: "STRING", description: "quadrat (Standard), quer (16:9) oder hoch (9:16)" }
+    }, required: ["prompt"] }
+});
+
+const IMG_FORMATS = { quadrat: { ratio: '1:1', w: 1024, h: 1024 }, quer: { ratio: '16:9', w: 1344, h: 768 }, hoch: { ratio: '9:16', w: 768, h: 1344 } };
+
+function shrinkImage(dataUrl, maxSide = 900) {
+    return new Promise(resolve => {
+        const im = new Image();
+        im.onload = () => {
+            const k = Math.min(1, maxSide / Math.max(im.width, im.height));
+            const c = document.createElement('canvas');
+            c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+            c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+            resolve(c.toDataURL('image/jpeg', 0.82));
+        };
+        im.onerror = () => resolve(dataUrl);
+        im.src = dataUrl;
+    });
+}
+
+async function generateImage(args) {
+    const prompt = String(args.prompt || '').trim().slice(0, 800);
+    const fmt = IMG_FORMATS[args.format] ? args.format : 'quadrat';
+    const f = IMG_FORMATS[fmt];
+    if (!USE_GEMINI_IMAGES) return pollinationsImage(prompt, fmt, f, '');
+    let note = '';
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 60000);
+    try {
+        const r = await fetch(`${API_BASE}/models/${IMAGE_MODEL}:generateContent`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
+            body: JSON.stringify({
+                contents: [{ role: 'user', parts: [{ text: `${prompt}\n\nAspect ratio ${f.ratio}.` }] }],
+                generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+            })
+        });
+        const d = await r.json();
+        if (d.error) throw new Error(d.error.message || 'API-Fehler');
+        const cand = d.candidates && d.candidates[0];
+        const part = cand && cand.content && cand.content.parts ? cand.content.parts.find(p => p.inlineData || p.inline_data) : null;
+        if (!part) throw new Error('Gemini hat kein Bild geliefert' + (cand && cand.finishReason ? ' (' + cand.finishReason + ')' : ''));
+        const inl = part.inlineData || part.inline_data;
+        const src = await shrinkImage(`data:${inl.mimeType || inl.mime_type || 'image/png'};base64,${inl.data}`);
+        return { prompt, format: fmt, src, via: 'gemini', note: '' };
+    } catch (e) {
+        note = String(e.message || e).slice(0, 160);
+        console.warn('Gemini-Bild fehlgeschlagen:', e);
+    } finally { clearTimeout(timer); }
+
+    return pollinationsImage(prompt, fmt, f, note);
+}
+
+function pollinationsImage(prompt, fmt, f, note) {
+    const seed = Math.floor(Math.random() * 1000000);
+    const src = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=${f.w}&height=${f.h}&seed=${seed}&model=flux&nologo=true`;
+    return { prompt, format: fmt, src, via: 'pollinations', note };
+}
+
+function addImages(msgElement, images) {
+    if (!images || !images.length) return;
+    images.forEach(spec => {
+        const box = document.createElement('div'); box.className = 'gen-image-box';
+        const status = document.createElement('div'); status.className = 'gen-status';
+        const img = document.createElement('img'); img.className = 'gen-image'; img.alt = spec.prompt; img.style.display = 'none';
+        const bar = document.createElement('div'); bar.className = 'gen-actions'; bar.style.display = 'none';
+        const note = document.createElement('div'); note.className = 'gen-note';
+        let tries = 0;
+
+        const showNote = () => {
+            note.innerText = spec.via === 'gemini' ? '🍌 Erstellt mit Gemini'
+                : '🌸 Erstellt mit Pollinations' + (spec.note ? ' (Gemini nicht verfügbar: ' + spec.note + ')' : '');
+        };
+        const load = () => {
+            showNote();
+            if (!spec.src) { status.style.display = 'block'; status.innerText = '🖼️ Bild wurde nicht gespeichert (Speicher voll). Tippe auf 🔄 Neu.'; bar.style.display = 'flex'; return; }
+            status.style.display = 'block'; status.innerText = '🎨 Bild wird gemalt … (kann bis zu 30 Sek. dauern)';
+            img.style.display = 'none'; bar.style.display = 'none';
+            img.src = spec.src;
+        };
+        img.onload = () => { status.style.display = 'none'; img.style.display = 'block'; bar.style.display = 'flex'; chatContainer.scrollTop = chatContainer.scrollHeight; };
+        img.onerror = () => {
+            if (spec.via === 'pollinations' && tries < 2) { tries++; spec.src = spec.src.replace(/model=\w+/, tries === 1 ? 'model=turbo' : 'model=flux').replace(/seed=\d+/, 'seed=' + Math.floor(Math.random() * 1000000)); saveSessions(); load(); }
+            else { status.style.display = 'block'; status.innerText = '⚠️ Das Bild konnte gerade nicht erstellt werden. Tippe auf 🔄 Neu.'; bar.style.display = 'flex'; }
+        };
+        img.onclick = () => window.open(img.src, '_blank');
+
+        const again = document.createElement('button'); again.className = 'copy-btn'; again.innerText = '🔄 Neu';
+        again.onclick = async () => {
+            status.style.display = 'block'; status.innerText = '🎨 Erstelle neues Bild …'; img.style.display = 'none'; bar.style.display = 'none';
+            tries = 0;
+            Object.assign(spec, await generateImage({ prompt: spec.prompt, format: spec.format }));
+            saveSessions(); load();
+        };
+        const save = document.createElement('button'); save.className = 'copy-btn'; save.innerText = '⬇️ Speichern';
+        save.onclick = async () => {
+            try {
+                const blob = await (await fetch(img.src)).blob();
+                const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cyberchat-bild.jpg'; a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+            } catch (e) { window.open(img.src, '_blank'); }
+        };
+        bar.append(again, save);
+        box.append(status, img, bar, note);
+        msgElement.appendChild(box);
+        load();
+    });
+}
+
+// ==================== ERINNERUNGEN (Langzeitgedächtnis) ====================
+function loadMemories() {
+    let m = [];
+    try { m = JSON.parse(localStorage.getItem('ki_memories') || '[]'); } catch (e) {}
+    return m.map((x, i) => typeof x === 'string' ? { id: 'm' + Date.now().toString(36) + i, text: x, date: Date.now(), src: 'alt' } : x).filter(x => x && x.text);
+}
+function saveMemories(m) { try { localStorage.setItem('ki_memories', JSON.stringify(m)); } catch (e) {} refreshMemoryUI(); }
+function memoryEnabled() { return localStorage.getItem('ki_memory_on') !== '0'; }
+function toggleMemory() { localStorage.setItem('ki_memory_on', document.getElementById('memory-toggle').checked ? '1' : '0'); }
+function addMemory(text, src) {
+    text = String(text || '').trim().slice(0, 300);
+    if (!text) return null;
+    const m = loadMemories();
+    if (m.some(x => x.text.toLowerCase() === text.toLowerCase())) return null;
+    const e = { id: 'm' + Date.now().toString(36) + Math.floor(Math.random() * 1000), text, date: Date.now(), src: src || 'ki' };
+    m.push(e); saveMemories(m.slice(-100));
+    return e;
+}
+function deleteMemory(id) { const m = loadMemories(), n = m.filter(x => x.id !== id); saveMemories(n); return n.length < m.length; }
+function clearMemories() { if (confirm('Alle Erinnerungen wirklich löschen?')) saveMemories([]); }
+
+SEARCH_TOOL.functionDeclarations.push(
+    { name: 'erinnerung_speichern', description: 'Speichert dauerhaft einen kurzen Fakt über den Nutzer (Name, Beruf, Hobbys, Vorlieben, Projekte, Ziele …) für bessere zukünftige Antworten. Auch bei "merk dir …".', parameters: { type: 'OBJECT', properties: { text: { type: 'STRING', description: 'Kurzer, sachlicher Fakt, ein Gedanke pro Eintrag' } }, required: ['text'] } },
+    { name: 'erinnerung_loeschen', description: 'Löscht eine gespeicherte Erinnerung (bei "vergiss …" oder wenn sie veraltet ist).', parameters: { type: 'OBJECT', properties: { id: { type: 'STRING', description: 'ID aus der Erinnerungsliste' } }, required: ['id'] } }
+);
+function toolsForChat() {
+    return { functionDeclarations: SEARCH_TOOL.functionDeclarations.filter(d => memoryEnabled() || !d.name.startsWith('erinnerung_')) };
+}
+
+function addMemoNotes(el, notes) {
+    (notes || []).forEach(n => {
+        const d = document.createElement('div'); d.className = 'mem-note';
+        d.textContent = '🧠 ' + n; d.onclick = openMemoryOverview;
+        el.appendChild(d);
+    });
+}
+
+function openMemoryOverview() {
+    let ov = document.getElementById('mem-overlay');
+    if (!ov) {
+        ov = document.createElement('div'); ov.id = 'mem-overlay';
+        ov.innerHTML = `<div class="mem-box"><div class="mem-head"><b>🧠 Was ich über dich weiß</b><button class="mem-x" onclick="document.getElementById('mem-overlay').style.display='none'">✕</button></div>
+<div class="mem-sub" id="mem-sub"></div><div id="mem-list"></div>
+<div class="mem-add"><input id="mem-input" maxlength="300" placeholder="Selbst etwas hinzufügen …"><button onclick="addMemoryManual()">＋</button></div>
+<button class="danger-btn" style="width:100%;margin-top:12px" onclick="clearMemories()">Alles vergessen</button></div>`;
+        ov.onclick = e => { if (e.target === ov) ov.style.display = 'none'; };
+        document.body.appendChild(ov);
+    }
+    ov.style.display = 'flex'; renderMemoryList();
+}
+function addMemoryManual() {
+    const i = document.getElementById('mem-input');
+    if (addMemory(i.value, 'manuell')) i.value = '';
+}
+function editMemory(id) {
+    const m = loadMemories(), e = m.find(x => x.id === id); if (!e) return;
+    const t = prompt('Erinnerung bearbeiten:', e.text);
+    if (t && t.trim()) { e.text = t.trim().slice(0, 300); saveMemories(m); }
+}
+function renderMemoryList() {
+    const list = document.getElementById('mem-list'); if (!list) return;
+    const m = loadMemories().sort((a, b) => b.date - a.date);
+    document.getElementById('mem-sub').textContent = memoryEnabled()
+        ? 'Das merke ich mir, um dir bessere Antworten zu geben. Alles bleibt nur auf diesem Gerät. Sag auch einfach „merk dir …“ oder „vergiss …“.'
+        : '⏸️ Erinnerungen sind in den Einstellungen ausgeschaltet. Ich nutze und speichere gerade nichts.';
+    list.innerHTML = '';
+    if (!m.length) { const d = document.createElement('div'); d.className = 'mem-sub'; d.textContent = 'Noch nichts gespeichert. Erzähl mir etwas über dich, z.B. „Ich bin Max und spiele gern Fußball.“'; list.appendChild(d); return; }
+    m.forEach(e => {
+        const row = document.createElement('div'); row.className = 'mem-item';
+        const t = document.createElement('div'); t.className = 't'; t.textContent = e.text;
+        const s = document.createElement('small'); s.textContent = new Date(e.date).toLocaleDateString('de-DE') + ' · ' + (e.src === 'ki' ? 'von der KI gemerkt' : e.src === 'manuell' ? 'von dir hinzugefügt' : 'älterer Eintrag');
+        t.appendChild(s);
+        const ed = document.createElement('button'); ed.textContent = '✏️'; ed.title = 'Bearbeiten'; ed.onclick = () => editMemory(e.id);
+        const del = document.createElement('button'); del.textContent = '🗑️'; del.title = 'Löschen'; del.onclick = () => deleteMemory(e.id);
+        row.append(t, ed, del); list.appendChild(row);
+    });
+}
+function refreshMemoryUI() {
+    const c = document.getElementById('mem-count'); if (c) c.textContent = loadMemories().length;
+    const ov = document.getElementById('mem-overlay'); if (ov && ov.style.display === 'flex') renderMemoryList();
+}
+(function () { const t = document.getElementById('memory-toggle'); if (t) t.checked = memoryEnabled(); refreshMemoryUI(); })();
+
+function addSources(msgElement, sources) {
+    if (!sources || !sources.length) return;
+    const box = document.createElement('div');
+    box.className = 'sources';
+    box.innerHTML = '🔎 Quellen: ' + sources.map(s => {
+        let host = s.url;
+        try { host = new URL(s.url).hostname.replace(/^www\./, ''); } catch (e) {}
+        return `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(host)}</a>`;
+    }).join(' · ');
+    msgElement.appendChild(box);
+}
+
+
+// ==================== FORGE-MODUS (autonomer Coding-Agent, versteckt) ====================
+// Aktivieren: winziger, fast unsichtbarer Button oben mittig (⚒). Antippen öffnet FORGE.
+(function () {
+    const MAX_STEPS = 70, RETRY_SEC = 2, KEY = 'forge_state';
+    const SYS = "Du bist FORGE, ein autonomer Senior-Entwickler im Browser (wie Claude Code). ARBEITSWEISE: 1) Verstehe die Aufgabe und halte in 3 bis 6 kurzen Punkten Anforderungen und Randfälle fest (kurzer Plan, kein Roman). 2) Baue in kleinen, lauffähigen Schritten: zuerst ein funktionierendes Grundgerüst, dann Features. Lege Projektdateien mit datei_schreiben an (index.html, style.css, script.js; index.html verlinkt sie normal per link-Tag und script-src, FORGE fügt sie automatisch zusammen) und starte sie mit projekt_starten. Für kleine Experimente reicht run_code. 3) ÄNDERUNGEN: Schreibe nie die ganze Datei neu, sondern ersetze gezielt mit datei_aendern (vorher datei_lesen, der Suchtext muss exakt und eindeutig sein). Komplett neu schreiben nur bei einem Totalumbau. Nach Änderungen immer mit projekt_starten neu starten. 4) PRÜFEN: Lies nach jedem Start Konsole und Screenshot. Teste Logik mit seite_pruefen (nur lesend: Variablen, DOM, Berechnungen, z.B. return document.querySelectorAll('.card').length === 12). Bei Fehlern: erst die Ursache in einem Satz benennen, dann gezielt beheben. Nicht raten und nie dieselbe Lösung wiederholen: nach 2 erfolglosen Versuchen wähle einen anderen Ansatz. 5) QUALITÄT: sauberer, lesbarer Code (sprechende Namen, kleine Funktionen, Konstanten statt magischer Zahlen), Eingaben validieren, Fehlerfälle abfangen, keine Platzhalter, TODOs oder Auslassungen: immer vollständig und lauffähig. UI: mobil zuerst und responsiv (viewport-Meta, flexible Einheiten, Touch UND Tastatur), modernes, gut lesbares Design mit sinnvollen Zuständen (Start, läuft, Pause, Game Over, leer, Fehler). Spiele: requestAnimationFrame-Loop mit Delta-Zeit, klare Zustandsmaschine, Neustart, Punktestand, steigender Schwierigkeitsgrad, exakte Kollisionen. 6) SANDBOX: Die Vorschau ist abgeschottet: localStorage, sessionStorage und Cookies sind NICHT verfügbar (Daten im Speicher halten oder immer in try/catch), keine Netzwerkzugriffe, externe Bibliotheken nur von cdnjs.cloudflare.com mit fester Version. 7) ABSCHLUSS: Gehe vor aufgabe_fertig alle Anforderungen einzeln durch und teste die wichtigsten Abläufe wirklich. Rufe aufgabe_fertig erst auf, wenn der letzte Lauf fehlerfrei war und der Screenshot das Ziel zeigt. SPIELEN: Spiele und Apps, die du baust, testest du danach wirklich wie ein Mensch: Screenshot ansehen, überlegen, dann mit dem Tool spielen kurze Aktionsfolgen (3 bis 8 Aktionen) ausführen, danach wieder Screenshot prüfen. Beim Spielen bekommst du bis zu 3 Zwischenbilder und zuletzt das Endbild in zeitlicher Reihenfolge, wie ein Mensch, der zuschaut: nutze sie, um Bewegung, Hindernisse und Game-Over zu erkennen und die nächste Aktionsfolge darauf abzustimmen. Du darfst Spielzustand oder Variablen NIEMALS per Code verändern, nur Tasten und Klicks nutzen (seite_pruefen ist nur zum Lesen und Testen der Logik, nie zum Mogeln im Spiel). Die Vorschau kann bereits ein Spiel zeigen: bei „spiel das Spiel“ zuerst Screenshot machen, dann mehrere Runden spielen und kurz kommentieren, was du siehst und planst. Findest du beim Spielen Bugs (Steuerung reagiert nicht, Absturz, unfair), behebe sie mit run_code und spiele erneut. Antworte kurz auf Deutsch.";
+    const TOOLS = [{ functionDeclarations: [
+        { name: 'run_code', description: 'Führt Code in einer Sandbox aus, zeigt ihn im Vorschau-Fenster und liefert Konsole, Fehler und Screenshot zurück.', parameters: { type: 'OBJECT', properties: { language: { type: 'STRING', description: 'html oder javascript' }, code: { type: 'STRING', description: 'Kompletter Code' } }, required: ['language', 'code'] } },
+        { name: 'screenshot', description: 'Macht einen neuen Screenshot der aktuellen Vorschau.' },
+        { name: 'spielen', description: 'Bedient die Vorschau wie ein Mensch, nur über Tasten, Mausklicks, Ziehen und Tippen (KEIN Zugriff auf Code oder Variablen). Die Aktionen laufen nacheinander live, der Nutzer sieht zu. Danach kommen Screenshot und Konsolenfehler zurück. Koordinaten sind Pixel ab links oben im Screenshot.', parameters: { type: 'OBJECT', properties: { aktionen: { type: 'ARRAY', description: 'Maximal 20 Aktionen', items: { type: 'OBJECT', properties: {
+            typ: { type: 'STRING', description: 'taste, klick, ziehen, tippen oder warte' },
+            taste: { type: 'STRING', description: 'z.B. ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Space, Enter, a, w' },
+            dauer_ms: { type: 'NUMBER', description: 'Haltedauer der Taste in ms (Standard 80)' },
+            x: { type: 'NUMBER' }, y: { type: 'NUMBER' }, x2: { type: 'NUMBER' }, y2: { type: 'NUMBER' },
+            text: { type: 'STRING' }, ms: { type: 'NUMBER', description: 'Wartezeit in ms, maximal 3000' }
+        }, required: ['typ'] } } }, required: ['aktionen'] } },
+        { name: 'datei_schreiben', description: 'Legt eine Projektdatei an oder überschreibt sie komplett (z.B. index.html, style.css, script.js). index.html verlinkt style.css und script.js normal, FORGE fügt sie beim Start zusammen.', parameters: { type: 'OBJECT', properties: { pfad: { type: 'STRING', description: 'z.B. index.html' }, inhalt: { type: 'STRING', description: 'Kompletter Dateiinhalt' } }, required: ['pfad', 'inhalt'] } },
+        { name: 'datei_aendern', description: 'Ersetzt gezielt Text in einer Projektdatei (bevorzugt statt alles neu zu schreiben). Der Suchtext muss EXAKT und eindeutig vorkommen.', parameters: { type: 'OBJECT', properties: { pfad: { type: 'STRING' }, suche: { type: 'STRING', description: 'Exakter Originaltext inkl. Einrückung' }, ersetze: { type: 'STRING', description: 'Neuer Text' }, alle: { type: 'BOOLEAN', description: 'true = alle Vorkommen ersetzen' } }, required: ['pfad', 'suche', 'ersetze'] } },
+        { name: 'datei_lesen', description: 'Liest eine Projektdatei (optional nur einen Zeilenbereich).', parameters: { type: 'OBJECT', properties: { pfad: { type: 'STRING' }, von_zeile: { type: 'NUMBER' }, bis_zeile: { type: 'NUMBER' } }, required: ['pfad'] } },
+        { name: 'projekt_starten', description: 'Baut das Projekt aus den Dateien (index.html plus verlinkte css/js), startet es in der Vorschau und liefert Konsole, Fehler und Screenshot.' },
+        { name: 'seite_pruefen', description: 'Führt Prüfcode in der laufenden Vorschau aus, NUR LESEND (Variablen, DOM, Logik testen). Mit return ein einfaches Ergebnis (Zahl, Text, Boolean, JSON) zurückgeben. Nicht zum Spielen oder Mogeln.', parameters: { type: 'OBJECT', properties: { js: { type: 'STRING', description: 'JavaScript mit return, z.B. return score' } }, required: ['js'] } },
+        { name: 'aufgabe_fertig', description: 'Nur aufrufen, wenn per Screenshot geprüft ist, dass die Aufgabe erfüllt ist.', parameters: { type: 'OBJECT', properties: { zusammenfassung: { type: 'STRING' } }, required: ['zusammenfassung'] } }
+    ] }];
+    const HELPER = `<script>(function(){function p(t,a,v){try{parent.postMessage({forge:1,t:t,a:a,v:v},'*')}catch(e){}}
+['log','info','warn','error'].forEach(function(k){var o=console[k];console[k]=function(){var s=[].map.call(arguments,function(x){try{return typeof x==='object'?JSON.stringify(x):String(x)}catch(e){return String(x)}}).join(' ');p('log',k.toUpperCase()+': '+s);o.apply(console,arguments)}});
+window.onerror=function(m,s,l){p('log','FEHLER: '+m+' (Zeile '+l+')')};
+addEventListener('unhandledrejection',function(e){p('log','FEHLER (Promise): '+(e.reason&&e.reason.message||e.reason))});
+addEventListener('load',function(){p('loaded')});
+function ui(){if(window.__fg)return window.__fg;var c=document.createElement('div');c.style.cssText='position:fixed;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:rgba(255,60,60,.55);border:2px solid #fff;box-shadow:0 0 6px #000;z-index:2147483647;pointer-events:none;transition:left .25s,top .25s,transform .1s;display:none';var k=document.createElement('div');k.style.cssText='position:fixed;left:6px;bottom:6px;padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.75);color:#fff;font:12px monospace;z-index:2147483647;pointer-events:none;display:none';document.documentElement.appendChild(c);document.documentElement.appendChild(k);return window.__fg={c:c,k:k}}
+function sl(ms){return new Promise(function(r){setTimeout(r,ms)})}
+var KC={ArrowLeft:37,ArrowUp:38,ArrowRight:39,ArrowDown:40,Space:32,Enter:13,Escape:27,Shift:16,Control:17,Tab:9,Backspace:8};
+function kev(type,k){var sp=(k==='Space'||k===' ');var key=sp?' ':k;var code=sp?'Space':(k.length===1?(/[a-z]/i.test(k)?'Key'+k.toUpperCase():(/\d/.test(k)?'Digit'+k:k)):k);var kc=sp?32:(KC[k]||(k.length===1?k.toUpperCase().charCodeAt(0):0));var ev=new KeyboardEvent(type,{key:key,code:code,keyCode:kc,which:kc,bubbles:true,cancelable:true});try{Object.defineProperty(ev,'keyCode',{get:function(){return kc}});Object.defineProperty(ev,'which',{get:function(){return kc}})}catch(e){}(document.activeElement||document.body).dispatchEvent(ev)}
+function mouse(type,x,y){var el=document.elementFromPoint(x,y)||document.body;var o={bubbles:true,cancelable:true,clientX:x,clientY:y,screenX:x,screenY:y,view:window,button:0,buttons:(type==='mousedown'||(type==='mousemove'&&window.__d))?1:0,pointerId:1,pointerType:'mouse',isPrimary:true};var m={mousedown:'pointerdown',mouseup:'pointerup',mousemove:'pointermove'};try{if(m[type])el.dispatchEvent(new PointerEvent(m[type],o))}catch(e){}el.dispatchEvent(new MouseEvent(type,o));return el}
+async function act(list){var u=ui();for(var i=0;i<list.length;i++){var a=list[i]||{},t=a.typ;try{
+if(t==='taste'){var k=String(a.taste||'');u.k.textContent='\u2328\uFE0F '+k;u.k.style.display='block';kev('keydown',k);await sl(Math.min(Math.max(+a.dauer_ms||80,20),3000));kev('keyup',k)}
+else if(t==='klick'){var x=+a.x,y=+a.y;u.c.style.display='block';u.c.style.left=x+'px';u.c.style.top=y+'px';await sl(300);mouse('mousemove',x,y);var el=mouse('mousedown',x,y);u.c.style.transform='scale(1.7)';try{if(el.focus)el.focus()}catch(e){}await sl(70);mouse('mouseup',x,y);mouse('click',x,y);u.c.style.transform='scale(1)'}
+else if(t==='ziehen'){var x1=+a.x,y1=+a.y,x2=+a.x2,y2=+a.y2;u.c.style.display='block';u.c.style.left=x1+'px';u.c.style.top=y1+'px';await sl(300);mouse('mousemove',x1,y1);window.__d=true;mouse('mousedown',x1,y1);for(var s=1;s<=10;s++){var cx=x1+(x2-x1)*s/10,cy=y1+(y2-y1)*s/10;u.c.style.left=cx+'px';u.c.style.top=cy+'px';mouse('mousemove',cx,cy);await sl(35)}mouse('mouseup',x2,y2);window.__d=false}
+else if(t==='tippen'){var tx=String(a.text||'');for(var j=0;j<tx.length;j++){var ae=document.activeElement;if(ae&&'value' in ae){ae.value+=tx[j];ae.dispatchEvent(new Event('input',{bubbles:true}))}kev('keydown',tx[j]);kev('keyup',tx[j]);await sl(60)}}
+else{await sl(Math.min(Math.max(+a.ms||300,0),3000))}
+}catch(e){p('log','FEHLER (Eingabe): '+e)}}}
+addEventListener('message',function(e){if(e.data&&e.data.forgeAct){act(e.data.forgeAct).then(function(){p('acted',null,[innerWidth,innerHeight])})}});
+var nShot=0;
+function shoot(){var u=window.__fg,sc,sk;if(u){sc=u.c.style.display;sk=u.k.style.display;u.c.style.display='none';u.k.style.display='none'}function rs(){if(u){u.c.style.display=sc;u.k.style.display=sk}}var o={quality:0.7,pixelRatio:1,width:innerWidth,height:innerHeight,backgroundColor:'#ffffff',skipFonts:true,cacheBust:false,imagePlaceholder:'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='};var node=document.documentElement;var first=nShot++===0;(first?htmlToImage.toJpeg(node,o):Promise.resolve()).then(function(){return htmlToImage.toJpeg(node,o)}).then(function(d){rs();p('shot',d,[innerWidth,innerHeight])}).catch(function(e){rs();p('shoterr',String(e&&e.message||e)+' | Seitentext: '+String(document.body.innerText||'').slice(0,800))})}
+addEventListener('message',function(e){if(!e.data||!e.data.forgeShot)return;if(window.htmlToImage)return shoot();var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js';s.onload=shoot;s.onerror=function(){p('shoterr','html-to-image nicht ladbar | Seitentext: '+String(document.body.innerText||'').slice(0,800))};document.head.appendChild(s)});
+addEventListener('message',function(e){if(!e.data||!e.data.forgeEval)return;var id=e.data.id;Promise.resolve().then(function(){return (new Function('return (async function(){'+e.data.forgeEval+String.fromCharCode(10)+'})()'))()}).then(function(r){var s;try{s=r===undefined?'undefined':JSON.stringify(r)}catch(x){s=String(r)}p('evaled',{id:id,ok:1,r:String(s).slice(0,4000)})},function(err){p('evaled',{id:id,ok:0,r:String(err&&err.message||err)})})});
+})()<\/script>`;
+
+    // ---------- UI ----------
+    const css = document.createElement('style');
+    css.textContent = `#forgeSecret{position:fixed;top:2px;left:50%;transform:translateX(-50%);width:40px;height:16px;padding:0;border:0;background:transparent;color:inherit;font-size:10px;opacity:.07;z-index:60;cursor:pointer}
+#forge{position:fixed;inset:0;z-index:9999;background:#0b0f14;color:#d7e3f0;display:flex;flex-direction:column;font:14px/1.45 system-ui,sans-serif}
+#forge[hidden]{display:none}
+.fg-head{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #1d2733}.fg-head b{color:#ff9d2e;letter-spacing:2px}.fg-head span{flex:1;font-size:12px;opacity:.8}
+#forge button{background:#1a2431;color:#d7e3f0;border:1px solid #2a3a4e;border-radius:8px;padding:8px 12px;font-size:14px}
+#fgFrame{width:100%;height:50vh;border:0;background:#fff;flex:none}
+#fgLog{flex:1;overflow:auto;padding:8px 12px}
+.fg-e{border-left:3px solid #2a3a4e;padding:4px 8px;margin:6px 0;white-space:pre-wrap;word-break:break-word;font-size:13px}
+.fg-ai{border-color:#4aa3ff}.fg-tool{border-color:#ff9d2e}.fg-err{border-color:#ff5a5a;color:#ffb0b0}.fg-ok{border-color:#3ddc84}.fg-wait{border-color:#e6c200;color:#ffe680}
+.fg-e pre{max-height:180px;overflow:auto;background:#05080c;padding:6px;border-radius:6px;font-size:12px}.fg-shot{max-width:60%;border-radius:6px;margin-top:4px;display:block}
+#fgLive{display:none;flex:none;padding:4px 12px;background:#2a0f0f;color:#ffb0b0;font-size:12px;border-top:1px solid #5a1d1d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fgLive:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff3b3b;margin-right:8px;animation:fgpulse 1s infinite}@keyframes fgpulse{50%{opacity:.2}}
+.fg-bar{display:flex;gap:8px;padding:8px 12px;border-top:1px solid #1d2733}.fg-bar textarea{flex:1;background:#05080c;color:#d7e3f0;border:1px solid #2a3a4e;border-radius:8px;padding:8px;font:inherit;resize:none}
+.fg-btns{display:flex;flex-direction:column;gap:6px}`;
+    document.head.appendChild(css);
+
+    const secret = document.createElement('button');
+    secret.id = 'forgeSecret'; secret.textContent = '⚒'; secret.setAttribute('aria-label', 'FORGE');
+    document.body.appendChild(secret);
+
+    const root = document.createElement('div');
+    root.id = 'forge'; root.hidden = true;
+    root.innerHTML = `<div class="fg-head"><b>⚒️ FORGE</b><span id="fgStatus">bereit</span><button id="fgSave" title="Projekt als HTML speichern">💾</button><button id="fgBig">⛶</button><button id="fgClose">✕</button></div>
+<iframe id="fgFrame" sandbox="allow-scripts" title="Vorschau"></iframe><div id="fgLive"></div><div id="fgLog"></div>
+<div class="fg-bar"><textarea id="fgTask" rows="2" placeholder="Aufgabe, z.B. Baue ein Snake-Spiel …"></textarea><div class="fg-btns"><button id="fgGo">▶ Start</button><button id="fgStop">⏹ Stop</button></div></div>`;
+    document.body.appendChild(root);
+    const $ = id => document.getElementById(id);
+    const frame = $('fgFrame'), L = $('fgLog');
+
+    let state = null, running = false, stopped = false;
+    try { state = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+
+    const setStatus = t => { $('fgStatus').textContent = t; };
+    function log(type, text, extra) {
+        const e = document.createElement('div'); e.className = 'fg-e fg-' + type;
+        if (text) e.textContent = text; if (extra) e.appendChild(extra);
+        L.appendChild(e); L.scrollTop = L.scrollHeight; return e;
+    }
+    function save() {
+        try { localStorage.setItem(KEY, JSON.stringify({ task: state.task, step: state.step, finished: state.finished, files: state.files || {}, contents: state.contents.map(c => ({ role: c.role, parts: c.parts.filter(p => !p.inlineData) })) })); } catch (e) {}
+    }
+    function pruneImages() { // nur die letzten 2 Screenshots behalten
+        let n = 0;
+        for (let i = state.contents.length - 1; i >= 0; i--) {
+            const ps = state.contents[i].parts;
+            for (let j = ps.length - 1; j >= 0; j--) if (ps[j].inlineData && ++n > 5) ps.splice(j, 1);
+        }
+    }
+
+    // ---------- Projekt-Dateien (wie ein echtes Repo) ----------
+    function buildProject(files) {
+        let html = files['index.html'];
+        if (html == null) throw new Error('index.html fehlt – lege sie zuerst mit datei_schreiben an.');
+        const norm = u => String(u).replace(/^\.?\//, '');
+        html = html.replace(/<link\b[^>]*>/gi, m => { const hr = /href=["']([^"']+)["']/i.exec(m); const f = hr && files[norm(hr[1])]; return (f != null && /stylesheet/i.test(m)) ? '<style>\n' + f + '\n</style>' : m; });
+        html = html.replace(/<script\b([^>]*?)\ssrc=["']([^"']+)["']([^>]*)>\s*<\/script>/gi, (m, a1, src, a2) => { const f = files[norm(src)]; return f != null ? '<script' + a1 + a2 + '>\n' + f.replace(/<\/script/gi, '<\\/script') + '\n<\/script>' : m; });
+        return html;
+    }
+    function fileTool(name, a) {
+        const files = state.files, p = String(a.pfad || '').replace(/^\.?\/+/, '');
+        if (!p) return { fehler: 'pfad fehlt' };
+        if (name === 'datei_schreiben') { files[p] = String(a.inhalt == null ? '' : a.inhalt); return { status: 'gespeichert', pfad: p, zeilen: files[p].split('\n').length, hinweis: 'Mit projekt_starten ausführen.' }; }
+        if (!(p in files)) return { fehler: 'Datei nicht vorhanden: ' + p, vorhandene_dateien: Object.keys(files) };
+        if (name === 'datei_lesen') {
+            const lines = files[p].split('\n'), von = Math.max(1, +a.von_zeile || 1), bis = Math.min(lines.length, +a.bis_zeile || lines.length);
+            const out = lines.slice(von - 1, bis).join('\n');
+            return { pfad: p, zeilen_gesamt: lines.length, von, bis, inhalt: out.slice(0, 24000), abgeschnitten: out.length > 24000 };
+        }
+        const s = String(a.suche == null ? '' : a.suche); if (!s) return { fehler: '"suche" darf nicht leer sein.' };
+        const parts = files[p].split(s), n = parts.length - 1;
+        if (n === 0) return { fehler: 'Suchtext nicht gefunden. Er muss EXAKT (inkl. Leerzeichen und Einrückung) im Code stehen.', hinweis: 'Lies die Datei mit datei_lesen und kopiere die Stelle genau.' };
+        if (n > 1 && !a.alle) return { fehler: 'Suchtext kommt ' + n + 'x vor. Nimm mehr Umgebung dazu, damit er eindeutig ist, oder setze alle=true.' };
+        files[p] = parts.join(String(a.ersetze == null ? '' : a.ersetze));
+        return { status: 'geändert', ersetzungen: n, hinweis: 'Mit projekt_starten neu starten.' };
+    }
+    function evalInPreview(code) {
+        return new Promise(res => {
+            const id = Math.random(); let tm;
+            const on = e => { if (e.source !== frame.contentWindow || !e.data || !e.data.forge || e.data.t !== 'evaled' || !e.data.a || e.data.a.id !== id) return; clearTimeout(tm); removeEventListener('message', on); res(e.data.a); };
+            tm = setTimeout(() => { removeEventListener('message', on); res({ ok: 0, r: 'Zeitüberschreitung (6 s) – die Seite reagiert nicht oder ist noch leer.' }); }, 6000);
+            addEventListener('message', on);
+            try { frame.contentWindow.postMessage({ forgeEval: code, id }, '*'); } catch (e) { clearTimeout(tm); removeEventListener('message', on); res({ ok: 0, r: String(e) }); }
+        });
+    }
+
+    // ---------- Computer Use: Code ausführen + Screenshot ----------
+    function runInPreview(lang, code) {
+        return new Promise(res => {
+            const logs = []; code = String(code || '');
+            let html = lang === 'html' ? code
+                : `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><script>\n${code.replace(/<\/script/gi, '<\\/script')}\n<\/script></body></html>`;
+            html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + HELPER)
+                 : /<html[^>]*>/i.test(html) ? html.replace(/<html[^>]*>/i, m => m + '<head>' + HELPER + '</head>') : HELPER + html;
+            let done = false;
+            const finish = () => { if (done) return; done = true; removeEventListener('message', on); clearTimeout(t0); res(logs); };
+            const on = e => {
+                if (e.source !== frame.contentWindow || !e.data || !e.data.forge) return;
+                if (e.data.t === 'log') logs.push(e.data.a); else if (e.data.t === 'loaded') setTimeout(finish, 1800);
+            };
+            const t0 = setTimeout(finish, 10000);
+            addEventListener('message', on);
+            frame.srcdoc = html;
+        });
+    }
+    function takeShot() {
+        return new Promise(res => {
+            const end = r => { removeEventListener('message', on); clearTimeout(tm); res(r); };
+            const on = e => {
+                if (e.source !== frame.contentWindow || !e.data || !e.data.forge) return;
+                if (e.data.t === 'shot') end({ ok: 1, url: e.data.a, vp: e.data.v }); else if (e.data.t === 'shoterr') end({ ok: 0, err: e.data.a });
+            };
+            const tm = setTimeout(() => end({ ok: 0, err: 'Zeitüberschreitung' }), 15000);
+            addEventListener('message', on);
+            try { frame.contentWindow.postMessage({ forgeShot: 1 }, '*'); } catch (e) { end({ ok: 0, err: String(e) }); }
+        });
+    }
+
+    // ---------- Live spielen ----------
+    const liveLogs = [];
+    addEventListener('message', e => { if (e.source === frame.contentWindow && e.data && e.data.forge && e.data.t === 'log') liveLogs.push(e.data.a); });
+    const ds = a => a.typ === 'taste' ? '⌨️ ' + a.taste + (a.dauer_ms ? ' (' + a.dauer_ms + 'ms)' : '')
+        : a.typ === 'klick' ? '🖱️ Klick (' + a.x + ',' + a.y + ')'
+        : a.typ === 'ziehen' ? '🖱️ Ziehen (' + a.x + ',' + a.y + ' → ' + a.x2 + ',' + a.y2 + ')'
+        : a.typ === 'tippen' ? '⌨️ „' + a.text + '“' : '⏱ ' + (a.ms || 300) + 'ms';
+    function playActions(acts) {
+        return new Promise(res => {
+            let tot = 0;
+            acts.forEach(a => { tot += Math.min(+a.dauer_ms || +a.ms || 300, 3000) + (a.typ === 'klick' ? 400 : a.typ === 'ziehen' ? 500 : a.typ === 'tippen' ? 60 * String(a.text || '').length : 0); });
+            const end = () => { removeEventListener('message', on); clearTimeout(tm); res(); };
+            const on = e => { if (e.source === frame.contentWindow && e.data && e.data.forge && e.data.t === 'acted') end(); };
+            const tm = setTimeout(end, tot + 5000);
+            addEventListener('message', on);
+            try { frame.contentWindow.postMessage({ forgeAct: acts }, '*'); } catch (e) { end(); }
+        });
+    }
+
+    // ---------- Limit-Handling: alle 2 Sekunden erneut versuchen, genau dort weitermachen ----------
+    function countdown(sec) {
+        return new Promise(res => {
+            const end = Date.now() + sec * 1000;
+            let iv = null;
+            const tick = () => {
+                const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+                setStatus('⏳ Neuer Versuch in ' + left + ' s …');
+                if (stopped || Date.now() >= end) { clearInterval(iv); res(); }
+            };
+            iv = setInterval(tick, 200); tick();
+        });
+    }
+    async function callModel() {
+        const model = (typeof currentModel !== 'undefined' && currentModel) || 'gemini-2.5-flash';
+        let tries = 0, waitEl = null, dayHint = false;
+        while (!stopped) {
+            let why = '';
+            try {
+                const r = await fetch(`${API_BASE}/models/${model}:generateContent`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: state.contents, systemInstruction: { parts: [{ text: SYS }] }, tools: TOOLS, generationConfig: { temperature: 0.4 } })
+                });
+                let d = null;
+                try { d = await r.json(); } catch (e) {}
+                if (r.ok && d && !d.error) {
+                    if (tries && waitEl) waitEl.textContent += ' ✅ Wieder verbunden nach ' + tries + ' Versuch(en).';
+                    return d;
+                }
+                const code = (d && d.error && d.error.code) || r.status;
+                const msg = String((d && d.error && d.error.message) || ('HTTP ' + r.status));
+                const isLimit = code === 429 || code === 503 || code === 500 || code === 502 || code === 504 || /quota|exhausted|overload|unavailable|rate.?limit|too many requests/i.test(msg);
+                if (!isLimit) { log('err', '❌ API-Fehler (' + code + '): ' + msg); return null; }
+                why = '⏳ Limit/Überlastung (' + code + ')';
+                if (!dayHint && /PerDay|per day/i.test(JSON.stringify(d || {}))) { dayHint = true; log('err', 'ℹ️ Das ist ein TAGESlimit – das hebt sich erst später auf. Ich versuche trotzdem weiter alle ' + RETRY_SEC + ' s, du kannst jederzeit ⏹ drücken.'); }
+            } catch (e) { why = '📡 Verbindungsproblem'; }
+            tries++;
+            const txt = why + ' – Fortschritt ist gespeichert. Versuch #' + (tries + 1) + ' in ' + RETRY_SEC + ' s (macht bei Schritt ' + (state.step + 1) + ' weiter).';
+            if (!waitEl || !waitEl.isConnected) waitEl = log('wait', txt); else waitEl.textContent = txt;
+            L.scrollTop = L.scrollHeight;
+            await countdown(RETRY_SEC);
+            if (!stopped) setStatus('🔄 Versuche erneut …');
+        }
+        return null;
+    }
+
+    // ---------- Agent-Schleife ----------
+    async function runAgent() {
+        running = true; stopped = false; let verified = false, reviewed = false; state.files = state.files || {};
+        for (; state.step < MAX_STEPS && !stopped; state.step++) {
+            setStatus('🧠 Schritt ' + (state.step + 1) + '/' + MAX_STEPS + ' – denkt nach …'); save();
+            const d = await callModel(); if (!d) break;
+            const content = d.candidates && d.candidates[0] && d.candidates[0].content;
+            if (!content || !content.parts) { state.contents.push({ role: 'user', parts: [{ text: 'Keine Antwort erhalten. Mach weiter oder rufe aufgabe_fertig auf.' }] }); continue; }
+            state.contents.push(content);
+            const txt = content.parts.filter(p => p.text && !p.thought).map(p => p.text).join('');
+            if (txt) log('ai', '🧠 ' + txt);
+            const calls = content.parts.filter(p => p.functionCall);
+            if (!calls.length) { log('ok', '✅ Fertig.'); state.finished = true; break; }
+
+            const resp = [], imgs = []; let end = false;
+            for (const c of calls) {
+                const { name, args = {} } = c.functionCall;
+                if (name === 'run_code' || name === 'projekt_starten' || name === 'screenshot' || name === 'spielen') {
+                    let logs = []; const frames = [];
+                    if (name === 'run_code' || name === 'projekt_starten') {
+                        let lang = String(args.language || 'html').toLowerCase(), code = args.code;
+                        if (name === 'projekt_starten') {
+                            try { code = buildProject(state.files); lang = 'html'; } catch (e) { log('err', '⚠️ ' + e.message); resp.push({ functionResponse: { name, response: { fehler: e.message, vorhandene_dateien: Object.keys(state.files) } } }); continue; }
+                        } else if (lang === 'html') state.files['index.html'] = String(code || '');
+                        setStatus('⚙️ Führt Code aus …');
+                        const det = document.createElement('details'); det.innerHTML = '<summary>Code anzeigen</summary>';
+                        const pre = document.createElement('pre'); pre.textContent = String(code || ''); det.appendChild(pre);
+                        log('tool', name === 'projekt_starten' ? '🚀 projekt_starten (' + Object.keys(state.files).join(', ') + ')' : '🔧 run_code (' + lang + ')', det);
+                        logs = await runInPreview(lang, code);
+                    } else if (name === 'spielen') {
+                        const acts = (Array.isArray(args.aktionen) ? args.aktionen : []).slice(0, 20);
+                        setStatus('🎮 Spielt live …');
+                        log('tool', '🎮 ' + acts.map(ds).join(' → '));
+                        liveLogs.length = 0;
+                        let fin = false;
+                        const lv = $('fgLive'); lv.textContent = 'LIVE · KI spielt: ' + acts.map(ds).join(' → '); lv.style.display = 'block';
+                        const pa = playActions(acts).then(() => { fin = true; });
+                        let nf = 0;
+                        while (!fin && nf < 3 && !stopped) {
+                            await Promise.race([pa, new Promise(r => setTimeout(r, 1500))]);
+                            if (fin) break;
+                            const f = await takeShot();
+                            if (f.ok) { nf++; const im = document.createElement('img'); im.className = 'fg-shot'; im.src = f.url; log('tool', '🎞️ Zwischenbild ' + nf, im); imgs.push({ inlineData: { mimeType: 'image/jpeg', data: f.url.split(',')[1] } }); }
+                        }
+                        await pa;
+                        lv.style.display = 'none';
+                        frames.push(nf);
+                        logs = liveLogs.slice();
+                    } else log('tool', '📸 Screenshot');
+                    setStatus('📸 Screenshot …');
+                    const shot = await takeShot();
+                    const hasErr = logs.some(l => /^FEHLER/.test(l) || /^ERROR/.test(l));
+                    verified = !hasErr;
+                    if (logs.length) log(hasErr ? 'err' : 'ai', logs.slice(0, 15).join('\n'));
+                    if (shot.ok) { const im = document.createElement('img'); im.className = 'fg-shot'; im.src = shot.url; log('tool', null, im); imgs.push({ inlineData: { mimeType: 'image/jpeg', data: shot.url.split(',')[1] } }); }
+                    else log('err', '⚠️ Screenshot fehlgeschlagen: ' + shot.err);
+                    resp.push({ functionResponse: { name, response: {
+                        konsole: logs.join('\n') || '(keine Ausgabe)', fehler_erkannt: hasErr,
+                        screenshot: shot.ok ? 'siehe Bild' : 'fehlgeschlagen: ' + shot.err, zwischenbilder: frames[0] || 0, bilder_reihenfolge: 'zeitlich: erst Zwischenbilder, zuletzt Endbild', ansicht_pixel: shot.vp ? shot.vp[0] + 'x' + shot.vp[1] : 'unbekannt',
+                        hinweis: hasErr ? 'Es gab Fehler. Finde die Ursache, korrigiere den Code und führe ihn erneut aus.' : shot.ok ? 'Prüfe den Screenshot kritisch gegen die Aufgabe.' : 'Screenshot nicht möglich – prüfe stattdessen Konsole und den mitgelieferten Seitentext kritisch gegen die Aufgabe.'
+                    } } });
+                } else if (name === 'datei_schreiben' || name === 'datei_aendern' || name === 'datei_lesen') {
+                    const r = fileTool(name, args);
+                    log(r.fehler ? 'err' : 'tool', (r.fehler ? '⚠️ ' : '📝 ') + name + ' ' + (args.pfad || '') + (r.fehler ? ': ' + r.fehler : r.zeilen ? ' (' + r.zeilen + ' Zeilen)' : r.ersetzungen ? ' (' + r.ersetzungen + 'x)' : ''));
+                    resp.push({ functionResponse: { name, response: r } });
+                } else if (name === 'seite_pruefen') {
+                    setStatus('🧪 Prüft …');
+                    const r = await evalInPreview(String(args.js || ''));
+                    log(r.ok ? 'tool' : 'err', '🧪 ' + (r.ok ? '→ ' + r.r.slice(0, 200) : 'Prüfcode-Fehler: ' + r.r));
+                    resp.push({ functionResponse: { name, response: r.ok ? { ergebnis: r.r } : { fehler: r.r, hinweis: 'Entweder ist der Prüfcode falsch oder die Seite hat den Fehler. Finde heraus, was.' } } });
+                } else if (name === 'aufgabe_fertig') {
+                    if (verified && !reviewed) { reviewed = true; log('ai', '🔍 Selbstprüfung vor dem Abschluss …'); resp.push({ functionResponse: { name, response: { status: 'selbstpruefung', hinweis: 'Letzte Selbstprüfung: 1) Sind ALLE Anforderungen der Aufgabe umgesetzt? 2) Randfälle (leer, sehr schnelles Klicken, Neustart, kleiner Bildschirm)? 3) Offene Konsolenfehler? 4) Wirkt das Ergebnis poliert und bedienbar? Teste Auffälliges mit seite_pruefen oder spielen, behebe es und starte neu. Wenn wirklich alles passt, rufe aufgabe_fertig sofort erneut auf.' } } }); }
+                    else if (verified) { log('ok', '✅ ' + (args.zusammenfassung || 'Fertig.')); state.finished = true; end = true; resp.push({ functionResponse: { name, response: { status: 'ok' } } }); }
+                    else resp.push({ functionResponse: { name, response: { status: 'abgelehnt', hinweis: 'Der letzte Lauf war fehlerhaft oder ohne Screenshot. Behebe das zuerst und prüfe erneut.' } } });
+                } else resp.push({ functionResponse: { name, response: { fehler: 'Unbekanntes Tool' } } });
+            }
+            state.contents.push({ role: 'user', parts: [...resp, ...imgs] });
+            pruneImages(); save();
+            if (end) break;
+        }
+        if (!state.finished && !stopped && state.step >= MAX_STEPS) log('err', '🛑 Maximale Schrittzahl erreicht.');
+        save(); running = false; setStatus(state.finished ? '✅ fertig' : stopped ? '⏹ gestoppt – Start ohne Text setzt fort' : 'bereit');
+    }
+
+    secret.onclick = () => {
+        root.hidden = false;
+        if (!L.children.length && state && !state.finished) log('wait', '💾 Gespeicherte Aufgabe: „' + state.task + '“ (Schritt ' + (state.step + 1) + '). Drücke ▶ Start ohne Text, um fortzusetzen.');
+    };
+    $('fgClose').onclick = () => { root.hidden = true; };
+    $('fgBig').onclick = () => { const big = frame.dataset.big !== '1'; frame.dataset.big = big ? '1' : ''; frame.style.height = big ? '78vh' : ''; };
+    $('fgStop').onclick = () => { stopped = true; };
+    $('fgSave').onclick = () => {
+        try {
+            const f = state && state.files;
+            if (!f || f['index.html'] == null) { log('err', '💾 Noch kein Projekt zum Speichern – lass FORGE zuerst etwas bauen.'); return; }
+            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buildProject(f)], { type: 'text/html' })); a.download = 'forge-projekt.html'; document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 5000); log('ok', '💾 Projekt als forge-projekt.html gespeichert.');
+        } catch (e) { log('err', '💾 ' + (e.message || e)); }
+    };
+    $('fgGo').onclick = () => {
+        if (running) return;
+        const t = $('fgTask').value.trim();
+        if (t) { state = { task: t, step: 0, finished: false, files: {}, contents: [{ role: 'user', parts: [{ text: 'Aufgabe: ' + t }] }] }; L.innerHTML = ''; log('ai', '🎯 ' + t); $('fgTask').value = ''; }
+        else if (state && !state.finished) log('ai', '▶ Mache bei Schritt ' + (state.step + 1) + ' weiter …');
+        else return;
+        runAgent();
+    };
+})();
+
+
+// ==================== AUTOPILOT-MODUS (autonomer Arbeits-Agent auf dem Gerät, versteckt) ====================
+// Aktivieren: winziger, fast unsichtbarer Button oben mittig rechts neben dem ⚒ (⚙).
+(function () {
+    const MAX_STEPS = 40, RETRY_SEC = 2, KEY = 'ap_state';
+    const S = (name, description, props, req) => ({ name, description, ...(props ? { parameters: { type: 'OBJECT', properties: props, required: req || [] } } : {}) });
+    const str = d => ({ type: 'STRING', description: d });
+    const TOOLS = [{ functionDeclarations: [
+        S('plan_aktualisieren', 'Legt den Arbeitsplan an bzw. aktualisiert ihn (der Nutzer sieht ihn live). Status: offen, laeuft, fertig.', { schritte: { type: 'ARRAY', items: { type: 'OBJECT', properties: { titel: str('Kurzer Schritt'), status: str('offen, laeuft oder fertig') }, required: ['titel', 'status'] } } }, ['schritte']),
+        S('dateien_auflisten', 'Listet alle Dateien im Arbeitsbereich (bzw. im verbundenen Ordner des Geräts).'),
+        S('datei_lesen', 'Liest eine Datei (Text direkt, Bilder und PDFs werden mitgeschickt).', { pfad: str('Dateipfad') }, ['pfad']),
+        S('datei_schreiben', 'Erstellt oder überschreibt eine Textdatei (z.B. .txt, .md, .csv, .json, .html, .ics).', { pfad: str('Dateipfad, z.B. bericht.md'), inhalt: str('Kompletter Inhalt'), anhaengen: { type: 'BOOLEAN', description: 'true = an bestehende Datei anhängen' } }, ['pfad', 'inhalt']),
+        S('datei_loeschen', 'Löscht eine Datei (bei echtem Ordner fragt der Nutzer vorher).', { pfad: str('Dateipfad') }, ['pfad']),
+        S('datei_bereitstellen', 'Zeigt dem Nutzer einen Speichern-Button, damit er die Datei auf sein Gerät herunterlädt.', { pfad: str('Dateipfad') }, ['pfad']),
+        S('web_suche', 'Sucht im Internet (DuckDuckGo).', { query: str('Suchanfrage') }, ['query']),
+        S('webseite_lesen', 'Lädt eine Webseite und gibt ihren Text zurück.', { url: str('http(s)-Adresse') }, ['url']),
+        S('js_ausfuehren', 'Führt JavaScript in einem isolierten Worker aus (Berechnungen, Datenverarbeitung). Mit return Ergebnis zurückgeben, console.log wird erfasst.', { code: str('JavaScript-Code') }, ['code']),
+        S('geraet_info', 'Liefert Gerätedaten (Zeit, Zeitzone, Sprache, Akku, Bildschirm). Mit standort=true auch den Standort (Nutzer muss zustimmen).', { standort: { type: 'BOOLEAN', description: 'Standort mitliefern' } }),
+        S('aktion_anbieten', 'Zeigt dem Nutzer einen Button, der eine Geräte-Aktion startet (er muss selbst tippen). art: kalender (titel,start,ende,ort,text), email (empfaenger,titel=Betreff,text), anruf (empfaenger=Nummer), sms (empfaenger,text), karte (ort), link (url), teilen (titel,text,url), kopieren (text).', { art: str('kalender, email, anruf, sms, karte, link, teilen oder kopieren'), titel: str('Titel/Betreff/Button-Text'), text: str('Inhalt/Beschreibung'), empfaenger: str('Adresse oder Nummer'), start: str('Start, Format 2026-10-20T15:00'), ende: str('Ende, gleiches Format'), ort: str('Ort/Adresse'), url: str('Link') }, ['art']),
+        S('timer_setzen', 'Stellt einen Timer/Erinnerung (Benachrichtigung, Ton, Vibration). Funktioniert nur, solange diese Seite geöffnet bleibt.', { minuten: { type: 'NUMBER', description: 'Dauer in Minuten (max 1440)' }, nachricht: str('Text der Erinnerung') }, ['minuten', 'nachricht']),
+        S('aufgabe_fertig', 'Nur aufrufen, wenn alles erledigt und geprüft ist.', { zusammenfassung: str('Was wurde erledigt, wo liegen die Ergebnisse') }, ['zusammenfassung'])
+    ] }];
+    const SYS = () => {
+        const mem = (typeof memoryEnabled === 'function' && memoryEnabled()) ? loadMemories().map(m => '- ' + m.text).join('\n') : '';
+        return "Du bist AUTOPILOT, ein autonomer Arbeits-Agent auf dem Gerät des Nutzers (wie ChatGPT Agent). Heute ist " + new Date().toLocaleString('de-DE', { dateStyle: 'full', timeStyle: 'short' }) + ". Du erledigst Aufgaben selbstständig in Schleifen: 1) lege mit plan_aktualisieren einen kurzen Plan an, 2) arbeite ihn Schritt für Schritt mit den Tools ab und aktualisiere den Plan, 3) prüfe deine Ergebnisse (z.B. Datei nach dem Schreiben mit datei_lesen, Berechnungen nachrechnen), 4) bei Fehlern: Ursache nennen und selbst einen anderen Weg versuchen. Dateien legst du im Arbeitsbereich ab und gibst sie dem Nutzer mit datei_bereitstellen. Geräte-Aktionen (Kalender, E-Mail, Anruf, Karte, Teilen) bietest du per aktion_anbieten als Button an, du kannst sie nicht selbst auslösen. Ändere oder lösche nie Dateien ohne klaren Auftrag. Erfinde nichts: Fakten per web_suche/webseite_lesen belegen. Rufe aufgabe_fertig erst auf, wenn alle Plan-Schritte erledigt und geprüft sind. Antworte kurz auf Deutsch." + (mem ? "\nWas du über den Nutzer weißt:\n" + mem : '');
+    };
+
+    // ---------- UI ----------
+    const css = document.createElement('style');
+    css.textContent = `#apSecret{position:fixed;top:2px;left:calc(50% + 44px);width:40px;height:16px;padding:0;border:0;background:transparent;color:inherit;font-size:10px;opacity:.07;z-index:60;cursor:pointer}
+#autopilot{position:fixed;inset:0;z-index:9999;background:#0a1210;color:#d6efe6;display:flex;flex-direction:column;font:14px/1.45 system-ui,sans-serif}#autopilot[hidden]{display:none}
+.ap-head{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid #1b3029}.ap-head b{color:#2ee6a6;letter-spacing:2px}.ap-head span{flex:1;font-size:12px;opacity:.8;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#autopilot button{background:#14231e;color:#d6efe6;border:1px solid #28483d;border-radius:8px;padding:8px 10px;font-size:14px;cursor:pointer}
+#apPlan{display:none;padding:8px 12px;border-bottom:1px solid #1b3029;font-size:13px;max-height:24vh;overflow:auto;background:#0d1a16}
+#apLog{flex:1;overflow:auto;padding:8px 12px}.ap-e{border-left:3px solid #28483d;padding:4px 8px;margin:6px 0;white-space:pre-wrap;word-break:break-word;font-size:13px}
+.ap-ai{border-color:#4aa3ff}.ap-tool{border-color:#2ee6a6}.ap-err{border-color:#ff5a5a;color:#ffb0b0}.ap-ok{border-color:#3ddc84}.ap-wait{border-color:#e6c200;color:#ffe680}
+.ap-e button{margin:4px 6px 0 0}.ap-bar{display:flex;gap:8px;padding:8px 12px;border-top:1px solid #1b3029}.ap-bar textarea{flex:1;background:#050b09;color:#d6efe6;border:1px solid #28483d;border-radius:8px;padding:8px;font:inherit;resize:none}.ap-btns{display:flex;flex-direction:column;gap:6px}`;
+    document.head.appendChild(css);
+    const secret = document.createElement('button'); secret.id = 'apSecret'; secret.textContent = '⚙'; secret.setAttribute('aria-label', 'AUTOPILOT'); document.body.appendChild(secret);
+    const root = document.createElement('div'); root.id = 'autopilot'; root.hidden = true;
+    root.innerHTML = `<div class="ap-head"><b>🧭 AUTOPILOT</b><span id="apStatus">bereit</span><button id="apDir" title="Ordner auf dem Gerät verbinden">📁</button><button id="apAdd" title="Dateien hinzufügen">📎</button><button id="apFiles" title="Dateien anzeigen">🗂️</button><button id="apClose">✕</button></div>
+<div id="apPlan"></div><div id="apLog"></div>
+<div class="ap-bar"><textarea id="apTask" rows="2" placeholder="Aufgabe, z.B. Fasse meine Datei zusammen und lege einen Kalendertermin an …"></textarea><div class="ap-btns"><button id="apGo">▶ Start</button><button id="apStop">⏹ Stop</button></div></div><input type="file" id="apFile" multiple hidden>`;
+    document.body.appendChild(root);
+    const $ = id => document.getElementById(id), L = $('apLog'), planEl = $('apPlan');
+    const setStatus = t => { $('apStatus').textContent = t; };
+    function log(type, text, extra) { const e = document.createElement('div'); e.className = 'ap-e ap-' + type; if (text) e.textContent = text; if (extra) e.appendChild(extra); L.appendChild(e); L.scrollTop = L.scrollHeight; return e; }
+    const btn = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; return b; };
+    let state = null, running = false, stopped = false, dir = null, plan = [];
+    try { state = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ task: state.task, step: state.step, finished: state.finished, plan, contents: state.contents.map(c => ({ role: c.role, parts: c.parts.filter(p => !p.inlineData) })) })); } catch (e) {} };
+    const renderPlan = () => { planEl.innerHTML = ''; planEl.style.display = plan.length ? 'block' : 'none'; plan.forEach(s => { const d = document.createElement('div'); d.textContent = (s.s === 'fertig' ? '✅ ' : s.s === 'laeuft' ? '⏳ ' : '⬜ ') + s.t; planEl.appendChild(d); }); };
+
+    // ---------- Dateien: Arbeitsbereich (IndexedDB) oder echter Ordner (File System Access) ----------
+    let dbP = null;
+    const idb = (mode, fn) => (dbP = dbP || new Promise((res, rej) => { const r = indexedDB.open('autopilot_fs', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }))
+        .then(db => new Promise((res, rej) => { const tx = db.transaction('f', mode); const q = fn(tx.objectStore('f')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }));
+    const clean = p => String(p || '').replace(/\\/g, '/').split('/').filter(x => x && x !== '.' && x !== '..').join('/');
+    const isText = (n, m) => /^text\/|json|xml|javascript/.test(m || '') || /\.(txt|md|csv|tsv|json|js|ts|html?|css|xml|ics|py|log|ya?ml|svg|ini)$/i.test(n);
+    const b64of = blob => new Promise(res => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.readAsDataURL(blob); });
+    async function dirFor(path, create) { const parts = clean(path).split('/'), name = parts.pop(); let d = dir; for (const x of parts) d = await d.getDirectoryHandle(x, { create }); return [d, name]; }
+    async function fsList() {
+        if (dir) { const out = []; const walk = async (d, pre, depth) => { for await (const [n, hd] of d.entries()) { if (out.length >= 200) return; if (hd.kind === 'directory') { if (depth < 3) await walk(hd, pre + n + '/', depth + 1); } else out.push({ pfad: pre + n, groesse: (await hd.getFile()).size }); } }; await walk(dir, '', 0); return out; }
+        const keys = await idb('readonly', s => s.getAllKeys()), vals = await idb('readonly', s => s.getAll());
+        return keys.map((k, i) => ({ pfad: k, groesse: vals[i].size }));
+    }
+    async function fsRead(path) {
+        path = clean(path); if (!path) throw new Error('Pfad fehlt');
+        if (dir) { const [d, n] = await dirFor(path, false); const f = await (await d.getFileHandle(n)).getFile(); if (isText(n, f.type)) return { text: await f.text(), size: f.size }; if (f.size > 8e6) throw new Error('Datei zu groß (max 8 MB)'); return { b64: await b64of(f), mime: f.type || 'application/octet-stream', size: f.size }; }
+        const v = await idb('readonly', s => s.get(path)); if (!v) throw new Error('Datei nicht gefunden: ' + path); return v;
+    }
+    async function fsPut(path, v, append) {
+        path = clean(path); if (!path) throw new Error('Pfad fehlt');
+        if (dir) {
+            const [d, n] = await dirFor(path, true); let exists = true; try { await d.getFileHandle(n); } catch (e) { exists = false; }
+            if (exists && !append && !confirm('AUTOPILOT möchte die vorhandene Datei „' + path + '“ überschreiben. Erlauben?')) throw new Error('Der Nutzer hat das Überschreiben abgelehnt.');
+            const w = await (await d.getFileHandle(n, { create: true })).createWritable({ keepExistingData: !!append });
+            if (append && exists) { const f = await (await d.getFileHandle(n)).getFile(); await w.seek(f.size); }
+            await w.write(v.text !== undefined ? v.text : Uint8Array.from(atob(v.b64), c => c.charCodeAt(0))); await w.close(); return;
+        }
+        if (append) { const o = await idb('readonly', s => s.get(path)); if (o && o.text !== undefined && v.text !== undefined) v.text = o.text + v.text; }
+        v.size = v.text !== undefined ? v.text.length : Math.round(v.b64.length * 0.75); v.date = Date.now();
+        await idb('readwrite', s => s.put(v, path));
+    }
+    async function fsDel(path) {
+        path = clean(path);
+        if (dir) { if (!confirm('AUTOPILOT möchte „' + path + '“ löschen. Erlauben?')) throw new Error('Der Nutzer hat das Löschen abgelehnt.'); const [d, n] = await dirFor(path, false); await d.removeEntry(n); return; }
+        await idb('readwrite', s => s.delete(path));
+    }
+    async function fsBlob(path) { const v = await fsRead(path); if (v.text !== undefined) return new Blob([v.text], { type: v.mime || 'text/plain' }); return new Blob([Uint8Array.from(atob(v.b64), c => c.charCodeAt(0))], { type: v.mime }); }
+    const saveBlob = (name, blob) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name.split('/').pop(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); };
+
+    // ---------- Hilfsfunktionen für Tools ----------
+    const pad = n => String(n).padStart(2, '0');
+    const icsD = d => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + 'T' + pad(d.getHours()) + pad(d.getMinutes()) + '00';
+    function makeICS(a) {
+        const s = new Date(a.start); if (isNaN(s)) throw new Error('Ungültiges Startdatum – Format: 2026-10-20T15:00');
+        let e = a.ende ? new Date(a.ende) : null; if (!e || isNaN(e)) e = new Date(s.getTime() + 3600000);
+        const esc = t => String(t || '').replace(/[\\,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
+        return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AUTOPILOT//DE', 'BEGIN:VEVENT', 'UID:' + Date.now() + '@autopilot', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z', 'DTSTART:' + icsD(s), 'DTEND:' + icsD(e), 'SUMMARY:' + esc(a.titel || 'Termin'), 'LOCATION:' + esc(a.ort), 'DESCRIPTION:' + esc(a.text), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    }
+    function runJS(code) {
+        return new Promise(res => {
+            const src = 'const L=[];console.log=(...a)=>L.push(a.map(x=>typeof x==="object"?JSON.stringify(x):String(x)).join(" "));onmessage=async()=>{try{const r=await (async()=>{' + code + '\n})();postMessage({ok:1,r:r===undefined?undefined:JSON.stringify(r),L})}catch(e){postMessage({ok:0,e:String(e),L})}}';
+            let w; try { w = new Worker(URL.createObjectURL(new Blob([src], { type: 'application/javascript' }))); } catch (e) { return res({ fehler: 'Worker nicht verfügbar: ' + e.message }); }
+            const t = setTimeout(() => { w.terminate(); res({ fehler: 'Zeitüberschreitung (10 s) – Code zu langsam oder Endlosschleife.' }); }, 10000);
+            w.onmessage = e => { clearTimeout(t); w.terminate(); const d = e.data; res(d.ok ? { ergebnis: d.r, konsole: d.L.join('\n') } : { fehler: d.e, konsole: d.L.join('\n'), hinweis: 'Korrigiere den Code.' }); };
+            w.onerror = e => { clearTimeout(t); w.terminate(); res({ fehler: e.message || 'Syntaxfehler im Code', hinweis: 'Korrigiere den Code.' }); };
+            w.postMessage(1);
+        });
+    }
+    async function readPage(url) {
+        if (!/^https?:\/\//i.test(url)) throw new Error('Nur http(s)-Adressen erlaubt');
+        let html; try { html = await Promise.any(CORS_PROXIES.map(async px => { const r = await fetchWithTimeout(px(url), 8000); if (!r.ok) throw new Error('HTTP ' + r.status); let t = await r.text(); if (t.trim().startsWith('{')) { try { const j = JSON.parse(t); if (j.contents) t = j.contents; } catch (e) {} } if (t.length < 50) throw new Error('leer'); return t; })); } catch (e) { throw new Error('Seite konnte nicht geladen werden'); }
+        const doc = new DOMParser().parseFromString(html, 'text/html'); doc.querySelectorAll('script,style,noscript,svg,nav,footer,header').forEach(n => n.remove());
+        return { titel: (doc.title || '').trim(), text: (doc.body ? doc.body.textContent : '').replace(/\s+/g, ' ').trim().slice(0, 8000) };
+    }
+    function ring(msg) {
+        log('ok', '⏰ ' + msg);
+        try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(); o.connect(c.destination); o.frequency.value = 880; o.start(); setTimeout(() => o.stop(), 500); } catch (e) {}
+        try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
+        try { if (window.Notification && Notification.permission === 'granted') new Notification('⏰ AUTOPILOT', { body: msg }); } catch (e) {}
+    }
+    function offer(a) {
+        const t = String(a.titel || ''), x = String(a.text || '');
+        const open = u => () => { window.open(u, '_self'); };
+        const k = String(a.art || '').toLowerCase(); let b;
+        if (k === 'kalender') { const ics = makeICS(a); b = btn('📅 ' + (t || 'Termin') + ' zum Kalender hinzufügen', () => saveBlob('termin.ics', new Blob([ics], { type: 'text/calendar' }))); }
+        else if (k === 'email') b = btn('📧 E-Mail öffnen', open('mailto:' + encodeURIComponent(a.empfaenger || '') + '?subject=' + encodeURIComponent(t) + '&body=' + encodeURIComponent(x)));
+        else if (k === 'anruf') b = btn('📞 ' + (a.empfaenger || 'Anrufen'), open('tel:' + String(a.empfaenger || '').replace(/[^\d+]/g, '')));
+        else if (k === 'sms') b = btn('💬 SMS öffnen', open('sms:' + String(a.empfaenger || '').replace(/[^\d+]/g, '') + '?body=' + encodeURIComponent(x)));
+        else if (k === 'karte') b = btn('🗺️ ' + (a.ort || 'Karte') + ' öffnen', () => window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(a.ort || ''), '_blank'));
+        else if (k === 'link') { if (!/^https?:\/\//i.test(a.url || '')) throw new Error('Ungültiger Link'); b = btn('🔗 ' + (t || a.url), () => window.open(a.url, '_blank')); }
+        else if (k === 'teilen') b = btn('📤 Teilen', () => navigator.share ? navigator.share({ title: t, text: x, url: a.url }).catch(() => {}) : navigator.clipboard.writeText([t, x, a.url].filter(Boolean).join('\n')));
+        else if (k === 'kopieren') b = btn('📋 Kopieren', () => navigator.clipboard.writeText(x).then(() => { b.textContent = '✅ Kopiert'; }).catch(() => { b.textContent = '⚠️ Kopieren nicht erlaubt'; }));
+        else throw new Error('Unbekannte Art: ' + k);
+        log('tool', '👇 Zum Ausführen tippen:', b);
+    }
+
+    // ---------- Tools ----------
+    async function runTool(name, a) {
+        switch (name) {
+            case 'plan_aktualisieren': plan = (Array.isArray(a.schritte) ? a.schritte : []).map(s => ({ t: String(s.titel || ''), s: String(s.status || 'offen') })); renderPlan(); return { resp: { status: 'ok' } };
+            case 'dateien_auflisten': return { resp: { ort: dir ? 'Ordner auf dem Gerät: ' + dir.name : 'Arbeitsbereich im Browser', dateien: await fsList() } };
+            case 'datei_lesen': {
+                const v = await fsRead(a.pfad);
+                if (v.text !== undefined) return { resp: { pfad: a.pfad, inhalt: v.text.slice(0, 30000), abgeschnitten: v.text.length > 30000 } };
+                if (/^image\/|pdf$/.test(v.mime || '')) return { resp: { pfad: a.pfad, hinweis: 'Datei wird als Anhang mitgeschickt.' }, imgs: [{ inlineData: { mimeType: v.mime, data: v.b64 } }] };
+                return { resp: { fehler: 'Binärdatei, nicht lesbar: ' + (v.mime || '?') } };
+            }
+            case 'datei_schreiben': await fsPut(a.pfad, { text: String(a.inhalt == null ? '' : a.inhalt) }, !!a.anhaengen); log('tool', '📝 ' + (a.anhaengen ? 'ergänzt' : 'geschrieben') + ': ' + clean(a.pfad) + ' (' + String(a.inhalt || '').length + ' Zeichen)'); return { resp: { status: 'gespeichert', pfad: clean(a.pfad) } };
+            case 'datei_loeschen': await fsDel(a.pfad); log('tool', '🗑️ gelöscht: ' + clean(a.pfad)); return { resp: { status: 'gelöscht' } };
+            case 'datei_bereitstellen': { await fsRead(a.pfad); const n = clean(a.pfad); log('ok', null, btn('⬇️ Speichern: ' + n, async () => { try { saveBlob(n, await fsBlob(n)); } catch (er) { log('err', '⚠️ „' + n + '“ lässt sich nicht speichern: ' + er.message); } })); return { resp: { status: 'Speichern-Button wurde dem Nutzer angezeigt.' } }; }
+            case 'web_suche': { const r = await webSearch(String(a.query || ''), ''); log('tool', '🔎 ' + r.length + ' Treffer' + (r[0] ? ' (' + r[0].url + ')' : '')); return { resp: { results: r.length ? r : 'Keine Ergebnisse gefunden.' } }; }
+            case 'webseite_lesen': { const r = await readPage(String(a.url || '')); log('tool', '📄 ' + (r.titel || a.url) + ' (' + r.text.length + ' Zeichen)'); return { resp: r }; }
+            case 'js_ausfuehren': { const r = await runJS(String(a.code || '')); if (r.fehler) log('err', '⚠️ JS-Fehler: ' + r.fehler); else log('tool', '🧮 Ergebnis: ' + String(r.ergebnis).slice(0, 200)); return { resp: r }; }
+            case 'geraet_info': {
+                const i = { zeit: new Date().toLocaleString('de-DE'), zeitzone: Intl.DateTimeFormat().resolvedOptions().timeZone, sprache: navigator.language, online: navigator.onLine, bildschirm: screen.width + 'x' + screen.height, kerne: navigator.hardwareConcurrency };
+                try { const b = await navigator.getBattery(); i.akku = Math.round(b.level * 100) + '%' + (b.charging ? ' (lädt)' : ''); } catch (e) {}
+                if (a.standort) { try { const p = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 8000 })); i.standort = { breite: p.coords.latitude, laenge: p.coords.longitude, genauigkeit_m: Math.round(p.coords.accuracy) }; } catch (e) { i.standort = 'nicht verfügbar: ' + e.message; } }
+                return { resp: i };
+            }
+            case 'aktion_anbieten': offer(a); return { resp: { status: 'Button wurde dem Nutzer angezeigt. Er muss selbst tippen.' } };
+            case 'timer_setzen': {
+                const m = Math.min(Math.max(+a.minuten || 0, 0.01), 1440), msg = String(a.nachricht || 'Timer');
+                try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+                setTimeout(() => ring(msg), m * 60000); log('tool', '⏰ Timer in ' + m + ' min: ' + msg);
+                return { resp: { status: 'Timer gestellt', hinweis: 'Funktioniert nur, solange diese Seite geöffnet bleibt.' } };
+            }
+            case 'aufgabe_fertig': {
+                if (plan.some(s => s.s !== 'fertig')) return { resp: { status: 'abgelehnt', hinweis: 'Der Plan hat noch offene Schritte. Erledige sie oder aktualisiere den Plan.' } };
+                log('ok', '✅ ' + (a.zusammenfassung || 'Fertig.')); state.finished = true; return { resp: { status: 'ok' }, done: true };
+            }
+            default: return { resp: { fehler: 'Unbekanntes Tool: ' + name } };
+        }
+    }
+
+    // ---------- Modell-Aufruf mit Limit-Wiederholung (alle 2 s) ----------
+    const countdown = sec => new Promise(res => { const end = Date.now() + sec * 1000; let iv = null; const tick = () => { setStatus('⏳ Neuer Versuch in ' + Math.max(0, Math.ceil((end - Date.now()) / 1000)) + ' s …'); if (stopped || Date.now() >= end) { clearInterval(iv); res(); } }; iv = setInterval(tick, 200); tick(); });
+    async function callModel() {
+        const model = (typeof currentModel !== 'undefined' && currentModel) || 'gemini-2.5-flash';
+        let tries = 0, waitEl = null;
+        while (!stopped) {
+            let why = '';
+            try {
+                const r = await fetch(`${API_BASE}/models/${model}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: state.contents, systemInstruction: { parts: [{ text: SYS() }] }, tools: TOOLS }) });
+                let d = null; try { d = await r.json(); } catch (e) {}
+                if (r.ok && d && !d.error) { if (tries && waitEl) waitEl.textContent += ' ✅ Wieder verbunden.'; return d; }
+                const code = (d && d.error && d.error.code) || r.status, msg = String((d && d.error && d.error.message) || ('HTTP ' + r.status));
+                if (!(code === 429 || code >= 500 || /quota|exhausted|overload|unavailable|rate.?limit|too many requests/i.test(msg))) { log('err', '❌ API-Fehler (' + code + '): ' + msg); return null; }
+                why = '⏳ Limit/Überlastung (' + code + ')';
+            } catch (e) { why = '📡 Verbindungsproblem'; }
+            tries++;
+            const txt = why + ' – Fortschritt gespeichert. Versuch #' + (tries + 1) + ' in ' + RETRY_SEC + ' s.';
+            if (!waitEl || !waitEl.isConnected) waitEl = log('wait', txt); else waitEl.textContent = txt;
+            await countdown(RETRY_SEC); if (!stopped) setStatus('🔄 Versuche erneut …');
+        }
+        return null;
+    }
+
+    // ---------- Agent-Schleife ----------
+    async function runAgent() {
+        running = true; stopped = false;
+        for (; state.step < MAX_STEPS && !stopped; state.step++) {
+            setStatus('🧠 Schritt ' + (state.step + 1) + '/' + MAX_STEPS); save();
+            const d = await callModel(); if (!d) break;
+            const content = d.candidates && d.candidates[0] && d.candidates[0].content;
+            if (!content || !content.parts) { state.contents.push({ role: 'user', parts: [{ text: 'Keine Antwort erhalten. Mach weiter oder rufe aufgabe_fertig auf.' }] }); continue; }
+            state.contents.push(content);
+            const txt = content.parts.filter(p => p.text && !p.thought).map(p => p.text).join(''); if (txt) log('ai', '🧠 ' + txt);
+            const calls = content.parts.filter(p => p.functionCall);
+            if (!calls.length) { log('ok', '✅ Fertig.'); state.finished = true; break; }
+            const resp = [], imgs = []; let end = false;
+            for (const c of calls) {
+                const { name, args = {} } = c.functionCall; setStatus('🔧 ' + name);
+                if (!['plan_aktualisieren', 'datei_schreiben', 'aufgabe_fertig'].includes(name)) log('tool', '🔧 ' + name + ' ' + (args.pfad || args.query || args.url || args.art || (args.code || '').slice(0, 60) || ''));
+                let r; try { r = await runTool(name, args); } catch (e) { r = { resp: { fehler: String(e.message || e), hinweis: 'Das hat nicht geklappt. Finde die Ursache und versuche einen anderen Weg.' } }; log('err', '⚠️ ' + name + ': ' + (e.message || e)); }
+                if (r.imgs) imgs.push(...r.imgs); if (r.done) end = true; resp.push({ functionResponse: { name, response: r.resp } });
+            }
+            state.contents.push({ role: 'user', parts: [...resp, ...imgs] });
+            let n = 0; for (let i = state.contents.length - 1; i >= 0; i--) { const ps = state.contents[i].parts; for (let j = ps.length - 1; j >= 0; j--) if (ps[j].inlineData && ++n > 3) ps.splice(j, 1); }
+            save(); if (end) break;
+        }
+        if (!state.finished && !stopped && state.step >= MAX_STEPS) log('err', '🛑 Maximale Schrittzahl erreicht.');
+        save(); running = false; setStatus(state.finished ? '✅ fertig' : stopped ? '⏹ gestoppt – Start ohne Text setzt fort' : 'bereit');
+    }
+
+    // ---------- Bedienung ----------
+    secret.onclick = () => { root.hidden = false; if (!L.children.length && state && !state.finished) { plan = state.plan || []; renderPlan(); log('wait', '💾 Gespeicherte Aufgabe: „' + state.task + '“ (Schritt ' + (state.step + 1) + '). ▶ Start ohne Text setzt sie fort.'); } };
+    $('apClose').onclick = () => { root.hidden = true; };
+    $('apStop').onclick = () => { stopped = true; };
+    if (!window.showDirectoryPicker) $('apDir').style.display = 'none';
+    $('apDir').onclick = async () => { try { dir = await window.showDirectoryPicker({ mode: 'readwrite' }); log('ok', '📁 Ordner verbunden: ' + dir.name + ' – AUTOPILOT arbeitet jetzt direkt darin (Löschen/Überschreiben fragt vorher nach).'); $('apDir').textContent = '📁✅'; } catch (e) {} };
+    $('apAdd').onclick = () => $('apFile').click();
+    $('apFile').onchange = async e => {
+        for (const f of e.target.files) {
+            try { if (f.size > 8e6) { log('err', '⚠️ ' + f.name + ' ist größer als 8 MB.'); continue; }
+                if (isText(f.name, f.type)) await fsPut(f.name, { text: await f.text(), mime: f.type }); else await fsPut(f.name, { b64: await b64of(f), mime: f.type || 'application/octet-stream' });
+                log('ok', '📎 Hinzugefügt: ' + f.name); } catch (er) { log('err', '⚠️ ' + f.name + ': ' + er.message); }
+        }
+        e.target.value = '';
+    };
+    $('apFiles').onclick = async () => {
+        const list = await fsList(); const box = document.createElement('div');
+        if (!list.length) box.textContent = '(keine Dateien)';
+        list.forEach(f => { const r = document.createElement('div'); r.textContent = f.pfad + ' (' + f.groesse + ' B) '; r.appendChild(btn('⬇️', async () => { try { saveBlob(f.pfad, await fsBlob(f.pfad)); } catch (er) { log('err', er.message); } })); r.appendChild(btn('🗑️', async () => { try { await fsDel(f.pfad); r.remove(); } catch (er) { log('err', er.message); } })); box.appendChild(r); });
+        log('tool', (dir ? '📁 ' + dir.name : '🗂️ Arbeitsbereich') + ':', box);
+    };
+    $('apGo').onclick = () => {
+        if (running) return;
+        const t = $('apTask').value.trim();
+        if (t) { state = { task: t, step: 0, finished: false, contents: [{ role: 'user', parts: [{ text: 'Aufgabe: ' + t }] }] }; plan = []; renderPlan(); L.innerHTML = ''; log('ai', '🎯 ' + t); $('apTask').value = ''; }
+        else if (state && !state.finished) log('ai', '▶ Mache bei Schritt ' + (state.step + 1) + ' weiter …');
+        else return;
+        runAgent();
+    };
+})();
+
+
+// ==================== GEPLANTE AUFGABEN (wie ChatGPT Tasks) ====================
+// Läuft, solange die App offen ist. Verpasste Läufe werden beim nächsten Öffnen nachgeholt (max. 1x pro Tag).
+(function () {
+    const TK = 'ki_tasks', TR = 'ki_task_results';
+    const DAYS = [[1, 'Mo'], [2, 'Di'], [3, 'Mi'], [4, 'Do'], [5, 'Fr'], [6, 'Sa'], [0, 'So']];
+    const PRESETS = [
+        { n: '🌅 Morgen-Ideen', title: 'Morgen-Ideen', time: '07:30', prompt: 'Durchsuche das Internet nach frischen, spannenden Ideen und Trends aus Technik, KI, Apps und Coding-Projekten. Liefere mir 5 konkrete, neue Ideen, die ich diese Woche umsetzen oder ausprobieren könnte, jeweils mit einem Satz, warum sie gerade interessant sind.' },
+        { n: '📰 News-Briefing', title: 'News-Briefing', time: '08:00', prompt: 'Fasse mir die wichtigsten aktuellen Nachrichten von heute zusammen (Deutschland, Welt, Technik). Maximal 6 Punkte, je 1 bis 2 Sätze.' },
+        { n: '🛠️ Projekt-Ideen', title: 'Projekt-Ideen', time: '16:00', prompt: 'Recherchiere neue Open-Source-Projekte, Tools und Bastel-Ideen für Web-Apps, die gerade beliebt sind. Nenne 4 Stück mit kurzer Erklärung, was man damit bauen kann.' }
+    ];
+    const running = new Set();
+    let editId = null;
+
+    const $ = id => document.getElementById(id);
+    const load = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
+    const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn('Speichern fehlgeschlagen', e); } };
+    const loadTasks = () => load(TK), loadResults = () => load(TR);
+    function patchTask(id, p) { const a = loadTasks(), t = a.find(x => x.id === id); if (t) { Object.assign(t, p); store(TK, a); } return t; }
+    const fmt = d => d.toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+    const hm = t => t.time.split(':').map(Number);
+
+    // ---------- Zeitlogik ----------
+    function isDue(t, now = new Date()) {
+        if (!t.enabled || !t.days.includes(now.getDay())) return false;
+        if (t.retryAt && now.getTime() < t.retryAt) return false;
+        const s = new Date(now); const [h, m] = hm(t); s.setHours(h, m, 0, 0);
+        return now >= s && (!t.lastRun || t.lastRun < s.getTime());
+    }
+    function nextRun(t) {
+        const now = new Date();
+        for (let i = 0; i < 8; i++) {
+            const d = new Date(now); d.setDate(now.getDate() + i);
+            if (!t.days.includes(d.getDay())) continue;
+            const [h, m] = hm(t); d.setHours(h, m, 0, 0);
+            if (d > now) return d;
+        }
+        return null;
+    }
+
+    // ---------- KI-Aufruf mit Wiederholung bei Limit ----------
+    async function modelCall(contents, sys, useTools) {
+        const model = (typeof currentModel !== 'undefined' && currentModel) || 'gemini-2.5-flash';
+        let lastErr;
+        for (let a = 0; a < 4; a++) {
+            try {
+                const body = { contents, systemInstruction: { parts: [{ text: sys }] } };
+                if (useTools) body.tools = [{ functionDeclarations: SEARCH_TOOL.functionDeclarations.filter(d => d.name === 'web_suche') }];
+                const r = await fetch(`${API_BASE}/models/${model}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+                const d = await r.json().catch(() => null);
+                if (r.ok && d && !d.error) return d;
+                const code = (d && d.error && d.error.code) || r.status;
+                lastErr = new Error((d && d.error && d.error.message) || ('HTTP ' + r.status));
+                if (!(code === 429 || code >= 500)) { lastErr.fatal = true; throw lastErr; }
+            } catch (e) { lastErr = e; if (e.fatal) throw e; }
+            await new Promise(r => setTimeout(r, 4000 * (a + 1)));
+        }
+        throw lastErr;
+    }
+
+    // ---------- Aufgabe ausführen ----------
+    async function runTask(t, manual) {
+        if (running.has(t.id)) return;
+        running.add(t.id); renderTasks();
+        try {
+            const mem = (memoryEnabled() ? loadMemories() : []).map(m => '- ' + m.text).join('\n');
+            const sys = 'Du bist CyberChat und führst eine GEPLANTE AUFGABE selbstständig aus (wie ChatGPT Tasks). Heute ist ' + new Date().toLocaleString('de-DE', { dateStyle: 'full', timeStyle: 'short' }) + '. Der Nutzer ist nicht live dabei: stelle keine Rückfragen, triff sinnvolle Annahmen. Nutze das Tool web_suche gezielt und mehrfach mit unterschiedlichen, kurzen Suchanfragen, um aktuelle Infos zu bekommen. Erfinde nichts. Liefere am Ende ein kompaktes Ergebnis auf Deutsch: eine kurze Überschrift in **fett**, dann 3 bis 7 Punkte als Liste mit "* " am Zeilenanfang (je 1 bis 2 Sätze), zum Schluss ein Satz mit Empfehlung oder nächstem Schritt. Keine Links im Text (Quellen werden automatisch angezeigt). Locker im Kumpel-Ton.' + (mem ? '\nWas du über den Nutzer weißt:\n' + mem : '');
+            const prev = loadResults().find(r => r.taskId === t.id);
+            const prompt = t.prompt + (prev ? '\n\nMeine letzte Antwort zu dieser Aufgabe war (bringe jetzt NEUES, keine Wiederholungen):\n' + prev.text.slice(0, 1200) : '');
+            const contents = [{ role: 'user', parts: [{ text: prompt }] }];
+            const sources = []; let data = null;
+
+            for (let round = 0; round < 7; round++) {
+                data = await modelCall(contents, sys, round < 6);
+                const content = data.candidates && data.candidates[0] && data.candidates[0].content;
+                const calls = content && content.parts ? content.parts.filter(p => p.functionCall) : [];
+                if (!calls.length) break;
+                const resp = [];
+                for (const c of calls) {
+                    const q = String((c.functionCall.args || {}).query || t.title);
+                    const res = await webSearch(q, '');
+                    res.forEach(r => { if (!sources.some(s => s.url === r.url)) sources.push(r); });
+                    resp.push({ functionResponse: { name: 'web_suche', response: { results: res.length ? res : 'Keine Ergebnisse gefunden.', hinweis: 'Suche bei Bedarf mit anderen Begriffen weiter, sonst liefere jetzt das fertige Ergebnis.' } } });
+                }
+                contents.push(content); contents.push({ role: 'user', parts: resp });
+            }
+            const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+            const text = parts ? parts.filter(p => p.text && !p.thought).map(p => p.text).join('').trim() : '';
+            if (!text) throw new Error('Die KI hat keine Antwort geliefert.');
+
+            const shown = sources.slice(0, 5);
+            const results = loadResults();
+            results.unshift({ id: 'r' + Date.now().toString(36), taskId: t.id, title: t.title, text, sources: shown, date: Date.now(), unread: true });
+            store(TR, results.slice(0, 40));
+            patchTask(t.id, { lastRun: Date.now(), retryAt: 0, lastError: '' });
+            postToChat(t, text, shown);
+            notify(t, text);
+        } catch (e) {
+            console.error('Aufgabe fehlgeschlagen', e);
+            patchTask(t.id, manual ? { lastError: String(e.message || e).slice(0, 140) } : { retryAt: Date.now() + 10 * 60000, lastError: String(e.message || e).slice(0, 140) });
+            toast('⚠️ „' + t.title + '“ ist fehlgeschlagen' + (manual ? '.' : ' – neuer Versuch in 10 Min.'));
+        } finally { running.delete(t.id); renderTasks(); updateBadges(); }
+    }
+
+    // Ergebnis zusätzlich in einen eigenen Chat „⏰ Geplante Aufgaben“ legen
+    function postToChat(t, text, sources) {
+        let s = sessions.find(x => x.taskInbox);
+        if (!s) { s = { id: 'chat_tasks_' + Date.now(), title: '⏰ Geplante Aufgaben', history: [], createdAt: Date.now(), taskInbox: true }; sessions.unshift(s); }
+        s.history.push({ role: 'user', parts: [{ text: '⏰ Aufgabe: ' + t.title }] });
+        const entry = { role: 'model', parts: [{ text }] }; if (sources.length) entry.sources = sources;
+        s.history.push(entry);
+        saveSessions(); renderSidebar();
+        if (currentSessionId === s.id) renderCurrentChat();
+    }
+    function notify(t, text) {
+        try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
+        try { if (window.Notification && Notification.permission === 'granted') new Notification('⏰ ' + t.title, { body: text.replace(/[*#]/g, '').slice(0, 140) }); } catch (e) {}
+        toast('✅ Neues Ergebnis: ' + t.title, () => openOverlay('results'));
+    }
+    function toast(msg, fn) {
+        const d = document.createElement('div'); d.className = 'tk-toast'; d.textContent = msg;
+        d.onclick = () => { d.remove(); if (fn) fn(); };
+        document.body.appendChild(d); setTimeout(() => d.remove(), 12000);
+    }
+
+    // ---------- Scheduler ----------
+    let busy = false;
+    async function tick() {
+        if (busy) return; busy = true;
+        try { for (const t of loadTasks()) { if (isDue(t)) await runTask(t, false); } } finally { busy = false; }
+    }
+    setInterval(tick, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+    setTimeout(tick, 2500);
+
+    // ---------- UI ----------
+    const css = document.createElement('style');
+    css.textContent = `#tk-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:10001;padding:14px}
+.tk-tabs{display:flex;gap:6px;margin:10px 0}.tk-tabs button{flex:1;padding:9px;border-radius:10px;border:1px solid var(--ai-msg-border);background:var(--input-field);color:var(--text-main);font-weight:600;cursor:pointer}.tk-tabs button.on{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.tk-item .t b{font-size:.95rem}.tk-err{color:#ef4444;font-size:.72rem;margin-top:3px}
+.tk-form{border-top:1px solid var(--ai-msg-border);margin-top:10px;padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.tk-form input[type=text],.tk-form input[type=time],.tk-form textarea{width:100%;padding:10px;border-radius:12px;border:1px solid var(--ai-msg-border);background:var(--input-field);color:var(--text-main);font-size:.95rem;flex:none;min-height:0}
+.tk-presets,.tk-days{display:flex;flex-wrap:wrap;gap:6px}
+.tk-presets button,.tk-days button{padding:7px 10px;border-radius:999px;border:1px solid var(--ai-msg-border);background:var(--input-field);color:var(--text-main);font-size:.8rem;cursor:pointer}.tk-days button.on{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.tk-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.tk-row input[type=time]{width:auto}
+.tk-res{border:1px solid var(--ai-msg-border);border-radius:12px;background:var(--input-field);margin-bottom:8px;padding:10px}.tk-res summary{cursor:pointer;font-weight:600;list-style:none}.tk-res small{display:block;font-weight:400;color:var(--text-muted);font-size:.72rem;margin-top:2px}
+.tk-res .body{margin-top:8px;font-size:.9rem;line-height:1.5}.tk-new{background:#ef4444;color:#fff;border-radius:999px;padding:1px 7px;font-size:.7rem;margin-left:6px}
+.tk-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#4f46e5;color:#fff;padding:12px 18px;border-radius:14px;z-index:10002;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:.9rem;max-width:90%;cursor:pointer}`;
+    document.head.appendChild(css);
+
+    function buildOverlay() {
+        const ov = document.createElement('div'); ov.id = 'tk-overlay';
+        ov.innerHTML = `<div class="mem-box"><div class="mem-head"><b>⏰ Geplante Aufgaben</b><button class="mem-x" id="tk-x">✕</button></div>
+<div class="tk-tabs"><button id="tk-tab-tasks" class="on">Aufgaben</button><button id="tk-tab-results">Ergebnisse<span id="tk-new"></span></button></div>
+<div id="tk-pane-tasks"><div class="mem-sub">Ich führe Aufgaben zur eingestellten Uhrzeit aus, solange diese App offen ist. Verpasste Läufe hole ich beim nächsten Öffnen nach.</div>
+<div id="tk-list"></div>
+<div class="tk-form"><b id="tk-form-title">Neue Aufgabe</b><div class="tk-presets" id="tk-presets"></div>
+<input type="text" id="tk-title" maxlength="60" placeholder="Name, z.B. Morgen-Ideen">
+<textarea id="tk-prompt" rows="4" placeholder="Was soll ich tun? z.B. Suche im Internet nach neuen Ideen für …"></textarea>
+<div class="tk-row"><input type="time" id="tk-time" value="07:30"><div class="tk-days" id="tk-days"></div></div>
+<button class="action-btn" id="tk-save" style="width:100%">💾 Aufgabe speichern</button></div></div>
+<div id="tk-pane-results" style="display:none"></div></div>`;
+        ov.onclick = e => { if (e.target === ov) ov.style.display = 'none'; };
+        document.body.appendChild(ov);
+        $('tk-x').onclick = () => { ov.style.display = 'none'; };
+        $('tk-tab-tasks').onclick = () => showTab('tasks');
+        $('tk-tab-results').onclick = () => showTab('results');
+        DAYS.forEach(([n, l]) => { const b = document.createElement('button'); b.textContent = l; b.dataset.d = n; b.className = 'on'; b.onclick = () => b.classList.toggle('on'); $('tk-days').appendChild(b); });
+        PRESETS.forEach(p => { const b = document.createElement('button'); b.textContent = p.n; b.onclick = () => { $('tk-title').value = p.title; $('tk-prompt').value = p.prompt; $('tk-time').value = p.time; }; $('tk-presets').appendChild(b); });
+        $('tk-save').onclick = saveForm;
+    }
+
+    function showTab(tab) {
+        $('tk-pane-tasks').style.display = tab === 'tasks' ? 'block' : 'none';
+        $('tk-pane-results').style.display = tab === 'results' ? 'block' : 'none';
+        $('tk-tab-tasks').classList.toggle('on', tab === 'tasks');
+        $('tk-tab-results').classList.toggle('on', tab === 'results');
+        if (tab === 'results') { renderResults(); const r = loadResults(); r.forEach(x => x.unread = false); store(TR, r); updateBadges(false); } else renderTasks();
+    }
+    function openOverlay(tab) {
+        if (!$('tk-overlay')) buildOverlay();
+        $('tk-overlay').style.display = 'flex'; showTab(tab || 'tasks');
+    }
+
+    function resetForm() {
+        editId = null; $('tk-form-title').textContent = 'Neue Aufgabe';
+        $('tk-title').value = ''; $('tk-prompt').value = ''; $('tk-time').value = '07:30';
+        document.querySelectorAll('#tk-days button').forEach(b => b.classList.add('on'));
+        $('tk-save').textContent = '💾 Aufgabe speichern';
+    }
+    function saveForm() {
+        const prompt = $('tk-prompt').value.trim(), time = $('tk-time').value || '07:30';
+        const title = $('tk-title').value.trim() || prompt.slice(0, 30);
+        const days = [...document.querySelectorAll('#tk-days button.on')].map(b => +b.dataset.d).sort();
+        if (!prompt) { alert('Bitte beschreibe, was ich tun soll.'); return; }
+        if (!days.length) { alert('Wähle mindestens einen Tag.'); return; }
+        const tasks = loadTasks();
+        const t = editId && tasks.find(x => x.id === editId);
+        if (t) {
+            const changed = t.time !== time || t.days.slice().sort().join() !== days.join();
+            Object.assign(t, { title, prompt, time, days }); if (changed) { t.lastRun = Date.now(); t.retryAt = 0; }
+        } else tasks.push({ id: 't' + Date.now().toString(36), title, prompt, time, days, enabled: true, lastRun: Date.now(), retryAt: 0 });
+        store(TK, tasks); resetForm(); renderTasks(); updateBadges();
+        try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+    }
+
+    function renderTasks() {
+        const list = $('tk-list'); if (!list) return;
+        list.innerHTML = '';
+        const tasks = loadTasks();
+        if (!tasks.length) list.innerHTML = '<div class="mem-sub">Noch keine Aufgaben. Tippe unten auf eine Vorlage oder schreibe eine eigene.</div>';
+        tasks.forEach(t => {
+            const row = document.createElement('div'); row.className = 'mem-item tk-item';
+            const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = t.enabled; cb.title = 'An/Aus'; cb.style.cssText = 'width:20px;height:20px;margin-top:2px';
+            cb.onchange = () => { patchTask(t.id, cb.checked ? { enabled: true, lastRun: Date.now(), retryAt: 0 } : { enabled: false }); renderTasks(); };
+            const info = document.createElement('div'); info.className = 't';
+            const b = document.createElement('b'); b.textContent = t.title; info.appendChild(b);
+            const nx = nextRun(t);
+            const status = running.has(t.id) ? '⏳ läuft gerade …' : !t.enabled ? 'pausiert' : isDue(t) ? 'jetzt fällig' : nx ? 'nächster Lauf: ' + fmt(nx) : '';
+            const s = document.createElement('small');
+            s.textContent = (t.days.length === 7 ? 'täglich' : DAYS.filter(d => t.days.includes(d[0])).map(d => d[1]).join(', ')) + ' · ' + t.time + ' Uhr · ' + status;
+            info.appendChild(s);
+            if (t.lastError) { const e = document.createElement('div'); e.className = 'tk-err'; e.textContent = '⚠️ ' + t.lastError; info.appendChild(e); }
+            const go = document.createElement('button'); go.textContent = '▶'; go.title = 'Jetzt ausführen'; go.onclick = () => runTask(t, true);
+            const ed = document.createElement('button'); ed.textContent = '✏️'; ed.title = 'Bearbeiten';
+            ed.onclick = () => {
+                editId = t.id; $('tk-form-title').textContent = 'Aufgabe bearbeiten';
+                $('tk-title').value = t.title; $('tk-prompt').value = t.prompt; $('tk-time').value = t.time;
+                document.querySelectorAll('#tk-days button').forEach(x => x.classList.toggle('on', t.days.includes(+x.dataset.d)));
+                $('tk-save').textContent = '💾 Änderungen speichern'; $('tk-title').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            };
+            const del = document.createElement('button'); del.textContent = '🗑️'; del.title = 'Löschen';
+            del.onclick = () => { if (confirm('Aufgabe „' + t.title + '“ löschen?')) { store(TK, loadTasks().filter(x => x.id !== t.id)); renderTasks(); updateBadges(); } };
+            row.append(cb, info, go, ed, del); list.appendChild(row);
+        });
+    }
+
+    function renderResults() {
+        const pane = $('tk-pane-results'); pane.innerHTML = '';
+        const res = loadResults();
+        if (!res.length) { pane.innerHTML = '<div class="mem-sub">Noch keine Ergebnisse. Starte eine Aufgabe mit ▶ oder warte auf die nächste Uhrzeit.</div>'; return; }
+        res.forEach(r => {
+            const d = document.createElement('details'); d.className = 'tk-res';
+            const sm = document.createElement('summary'); sm.textContent = r.title;
+            if (r.unread) { const n = document.createElement('span'); n.className = 'tk-new'; n.textContent = 'neu'; sm.appendChild(n); }
+            const sub = document.createElement('small'); sub.textContent = new Date(r.date).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }); sm.appendChild(sub);
+            const body = document.createElement('div'); body.className = 'body'; body.innerHTML = formatText(r.text);
+            addSources(body, r.sources);
+            const bar = document.createElement('div'); bar.className = 'msg-meta';
+            const chat = document.createElement('button'); chat.className = 'copy-btn'; chat.textContent = '💬 Im Chat öffnen';
+            chat.onclick = () => { const s = sessions.find(x => x.taskInbox); if (s) { $('tk-overlay').style.display = 'none'; settingsOverlay.style.display = 'none'; switchSession(s.id); } };
+            const cp = document.createElement('button'); cp.className = 'copy-btn'; cp.textContent = '📋 Kopieren';
+            cp.onclick = () => { navigator.clipboard.writeText(r.text); cp.textContent = '✅!'; setTimeout(() => cp.textContent = '📋 Kopieren', 1500); };
+            const dl = document.createElement('button'); dl.className = 'delete-btn'; dl.textContent = '🗑️ Löschen';
+            dl.onclick = () => { store(TR, loadResults().filter(x => x.id !== r.id)); renderResults(); };
+            bar.append(chat, cp, dl); body.appendChild(bar);
+            d.append(sm, body); pane.appendChild(d);
+        });
+    }
+
+    function updateBadges(rerender) {
+        const c = $('tk-count'); if (c) c.textContent = loadTasks().length;
+        const u = loadResults().filter(r => r.unread).length;
+        const b = $('tk-badge'); if (b) b.textContent = u ? ' · ' + u + ' neu' : '';
+        const n = $('tk-new'); if (n) { n.textContent = ''; if (u) { const s = document.createElement('span'); s.className = 'tk-new'; s.textContent = u; n.appendChild(s); } }
+    }
+
+    // Button sitzt jetzt in der Seitenleiste (bei den letzten Chats)
+    (function () {
+        $('tk-open').onclick = () => { closeSidebar(); openOverlay('tasks'); };
+        updateBadges();
+    })();
+})();
+
+</script>
+</body>
+</html>
